@@ -6,6 +6,7 @@ function (collect_frm_sources SRC_FILES)
         "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp"
     )
 
     file(GLOB SUBDIRS
@@ -15,10 +16,12 @@ function (collect_frm_sources SRC_FILES)
 
     foreach(subdir ${SUBDIRS})
         if (IS_DIRECTORY ${subdir})
+            message (STATUS "Collecting source files from subdirectory: ${subdir}")
             file(GLOB SUBDIR_FILES CONFIGURE_DEPENDS
                 "${subdir}/*.c"
                 "${subdir}/*.cpp"
                 "${subdir}/*.h"
+                "${subdir}/*.hpp"
             )
             list(APPEND LOCAL_FILES ${SUBDIR_FILES})
             get_filename_component(dir_name ${subdir} NAME)
@@ -29,6 +32,7 @@ function (collect_frm_sources SRC_FILES)
     # colect header files in include directory and its subdirectories
     file(GLOB LOCAL_HEADERS CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/*.hpp"
     )
     list(APPEND LOCAL_FILES ${LOCAL_HEADERS})
 
@@ -39,8 +43,10 @@ function (collect_frm_sources SRC_FILES)
 
     foreach(subdir ${SUBDIRS})
         if (IS_DIRECTORY ${subdir})
+            message (STATUS "Collecting header files from subdirectory: ${subdir}")
             file(GLOB SUBDIR_FILES CONFIGURE_DEPENDS
                 "${subdir}/*.h"
+                "${subdir}/*.hpp"
             )
             list(APPEND LOCAL_FILES ${SUBDIR_FILES})
             get_filename_component(dir_name ${subdir} NAME)

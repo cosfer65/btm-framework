@@ -21,10 +21,6 @@ namespace btm {
         /// Raw storage for components. Indexed as data[0]..data[C-1].
         T data[C] = { T(0) };
 
-        int size_of() {
-            return sizeof(data);
-        }
-
         /**
          * Component accessors.
          * Non-const returns reference allowing modification.

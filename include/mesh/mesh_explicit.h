@@ -9,6 +9,7 @@
 #include "geometry.h"
 #include "btm_vector.h"
 #include "hash.h"
+#include "feature_line.h"
 
 #include <map>
 #include <unordered_map>
@@ -209,6 +210,13 @@ namespace btm {
         T m_average_edge_length = T(0); // average edge length of the mesh, useful for scaling display elements like normals, curvature vectors, etc.
 
     public:
+        // feature lines extracted from the mesh, categorized into ridges, valleys, and creases
+        std::vector<btm::FeatureLine<T>> ridges;
+        std::vector<btm::FeatureLine<T>> valleys;
+        std::vector<btm::FeatureLine<T>> creases;
+        // and consolidated feature lines after filtering and merging, which can be used for visualization or further analysis
+        std::vector<btm::FeatureLine<T>> consolidated_lines;
+
         MeshExplicit() = default;
 
         size_t num_vertices() const { return vertices.size(); }

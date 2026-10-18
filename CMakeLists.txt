@@ -6,8 +6,6 @@ project(${PROJECT_NAME}
     LANGUAGES C CXX
 )
 
-option(BTM_BUILD_EXAMPLES "Build example programs" ON)
-
 # Library target
 add_library(${PROJECT_NAME}
     STATIC
@@ -58,18 +56,4 @@ endif()
 add_library(btm::framework ALIAS ${PROJECT_NAME})
 
 # Examples
-if (BTM_BUILD_EXAMPLES)
-    add_subdirectory(examples)
-endif()
-
-# -----------------------------
-# Install rules (future-proof)
-# -----------------------------
-install(TARGETS ${PROJECT_NAME}
-    EXPORT ${PROJECT_NAME}-targets
-    ARCHIVE DESTINATION lib
-    LIBRARY DESTINATION lib
-    RUNTIME DESTINATION bin
-)
-
-install(DIRECTORY include/ DESTINATION include)
+add_subdirectory(examples)

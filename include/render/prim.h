@@ -84,34 +84,29 @@ namespace btm {
         }
 
         void clear_vao() {
-            glDeleteVertexArrays(1, &vertex_array);
             glDeleteBuffers(1, &vertex_buffer);
             glDeleteBuffers(1, &normals_buffer);
             glDeleteBuffers(1, &colors_buffer);
             // glDeleteBuffers(1, &tex_coords_buffer);
             glDeleteBuffers(1, &index_buffer);
+            glDeleteVertexArrays(1, &vertex_array);
             // glDeleteBuffers(1, &tangents_buffer);
             // glDeleteBuffers(1, &bitangents_buffer);
-            vertex_array = 0;
-            vertex_buffer = 0;
-            normals_buffer = 0;
-            colors_buffer = 0;
-            // tex_coords_buffer = 0;
-            index_buffer = 0;
-            // tangents_buffer = 0;
-            // bitangents_buffer = 0;
-            num_vertices = 0;
-            num_normals = 0;
-            num_indices = 0;
+            
+            // vertex_array = 0;
+            // vertex_buffer = 0;
+            // normals_buffer = 0;
+            // colors_buffer = 0;
+            // // tex_coords_buffer = 0;
+            // index_buffer = 0;
+            // // tangents_buffer = 0;
+            // // bitangents_buffer = 0;
+            // num_vertices = 0;
+            // num_normals = 0;
+            // num_indices = 0;
         }
 
-        void clear_mesh_data() {
-            // m_mesh_data.vertices.clear();
-            // m_mesh_data.normals.clear();
-            // m_mesh_data.indices.clear();
-            // m_mesh_data.num_vertices = 0;
-            // m_mesh_data.num_normals = 0;
-            // m_mesh_data.num_indices = 0;
+        virtual void clear_mesh_data() {
         }
         void clear() {
             clear_vao();

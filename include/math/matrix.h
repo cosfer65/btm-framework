@@ -11,7 +11,7 @@
 
 namespace btm {
     ///////////////////////////////////////////////////////////////////////////////////
-    // matrices are row-major
+    // matrices are column-major as expeted by OpenGL
     // assuming a 4x4 matrix, it is laid out as:
     //  0  4  8 12
     //  1  5  9 13
@@ -27,10 +27,6 @@ namespace btm {
     struct basematrix {
     public:
         T data[ROWS * COLS]{ T(0) };
-
-        int size_of() {
-            return sizeof(data);
-        }
 
         basematrix() {}
 
