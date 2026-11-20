@@ -1,15 +1,16 @@
 #include "glew.h"
+#include "triangle.h"
 #include "prim.h"
 
-namespace btm {
+namespace btm::graphics {
     /**
      * @brief Creates a gl_prim object from the provided mesh data.
      * Initializes OpenGL buffers for vertex positions, normals, and indices.
-     * @param mesh Pointer to mesh_data containing geometry information.
+     * @param mesh Pointer to gl_mesh containing geometry information.
      * @param drmode OpenGL draw mode (default: GL_FILL).
      * @param dr_el Whether to use element drawing (default: true).
      */
-    void gl_prim::create_from_mesh(mesh_data* mesh, GLenum drmode /*= GL_FILL*/, bool dr_el /*= true*/) {
+    void gl_prim::create_from_mesh(gl_mesh* mesh, GLenum drmode /*= GL_FILL*/, bool dr_el /*= true*/) {
         if (mesh->num_vertices == 0)
             return;
 
@@ -46,10 +47,10 @@ namespace btm {
         }
         idx++;
 
-        if (mesh->num_curvatures > 0) {
+        if (mesh->num_colors > 0) {
             glGenBuffers(1, &colors_buffer);
             glBindBuffer(GL_ARRAY_BUFFER, colors_buffer);
-            glBufferData(GL_ARRAY_BUFFER, mesh->num_curvatures * color_size, (float*)mesh->curvatures.data(), GL_DYNAMIC_DRAW);
+            glBufferData(GL_ARRAY_BUFFER, mesh->num_colors * color_size, (float*)mesh->colors.data(), GL_DYNAMIC_DRAW);
             glEnableVertexAttribArray(idx);
             glVertexAttribPointer(idx, 3, GL_FLOAT, GL_FALSE, color_size, (void*)0);
         }
@@ -64,7 +65,7 @@ namespace btm {
         num_vertices = mesh->num_vertices; ///< Number of vertices in the mesh (required for glDrawArrays).
         num_indices = mesh->num_indices;  ///< Number of indices in the mesh (required for glDrawElements).
         num_normals = mesh->num_normals;  ///< Number of normals in the mesh.
-        num_curvatures = mesh->num_curvatures; ///< Number of curvature values in the mesh (if available).
+        num_colors = mesh->num_colors; ///< Number of color values in the mesh (if available).
     }
 
     /**
@@ -93,7 +94,7 @@ namespace btm {
             _shader->set_uniform("object_or_vertex_color", 0);
 
             // position object
-            fmat4 ob_matrix = tmat * rmat * smat;
+            btm::math::fmat4 ob_matrix = tmat * rmat * smat;
             ob_matrix = view_matrix * ob_matrix;
 
             // pass transformation to shader
@@ -111,38 +112,38 @@ namespace btm {
         }
     };
 
-    static mesh_data* create_UCS_mesh() {
-        mesh_data* ms = new mesh_data;
+    static gl_mesh* create_UCS_mesh() {
+        gl_mesh* ms = new gl_mesh;
         // the center of the UCS is at the origin
         // x->red
-        ms->add_vertex(fvec3(0, 0, 0));
-        ms->add_vertex(fvec3(1, 0, 0));
-        ms->add_vertex(fvec3(0.8f, 0.2f, 0));
-        ms->add_vertex(fvec3(0.8f, -0.2f, 0));
+        ms->add_vertex(btm::math::fvec3(0, 0, 0));
+        ms->add_vertex(btm::math::fvec3(1, 0, 0));
+        ms->add_vertex(btm::math::fvec3(0.8f, 0.2f, 0));
+        ms->add_vertex(btm::math::fvec3(0.8f, -0.2f, 0));
         ms->add_indices(0, 1);
         ms->add_indices(1, 2);
         ms->add_indices(1, 3);
-        for (int i = 0; i < 4; ++i) ms->add_color(fvec3(1.f, 0.f, 0.f));
+        for (int i = 0; i < 4; ++i) ms->add_color(btm::math::fvec3(1.f, 0.f, 0.f));
 
         // y->green
-        ms->add_vertex(fvec3(0, 0, 0));
-        ms->add_vertex(fvec3(0, 1, 0));
-        ms->add_vertex(fvec3(0.2f, 0.8f, 0));
-        ms->add_vertex(fvec3(-0.2f, 0.8f, 0));
+        ms->add_vertex(btm::math::fvec3(0, 0, 0));
+        ms->add_vertex(btm::math::fvec3(0, 1, 0));
+        ms->add_vertex(btm::math::fvec3(0.2f, 0.8f, 0));
+        ms->add_vertex(btm::math::fvec3(-0.2f, 0.8f, 0));
         ms->add_indices(4, 5);
         ms->add_indices(5, 6);
         ms->add_indices(5, 7);
-        for (int i = 0; i < 4; ++i) ms->add_color(fvec3(0.f, 1.f, 0.f));
+        for (int i = 0; i < 4; ++i) ms->add_color(btm::math::fvec3(0.f, 1.f, 0.f));
 
         // z->blue
-        ms->add_vertex(fvec3(0, 0, 0));
-        ms->add_vertex(fvec3(0, 0, 1));
-        ms->add_vertex(fvec3(0, 0.2f, 0.8f));
-        ms->add_vertex(fvec3(0, -0.2f, 0.8f));
+        ms->add_vertex(btm::math::fvec3(0, 0, 0));
+        ms->add_vertex(btm::math::fvec3(0, 0, 1));
+        ms->add_vertex(btm::math::fvec3(0, 0.2f, 0.8f));
+        ms->add_vertex(btm::math::fvec3(0, -0.2f, 0.8f));
         ms->add_indices(8, 9);
         ms->add_indices(9, 10);
         ms->add_indices(9, 11);
-        for (int i = 0; i < 4; ++i) ms->add_color(fvec3(0.f, 0.f, 1.f));
+        for (int i = 0; i < 4; ++i) ms->add_color(btm::math::fvec3(0.f, 0.f, 1.f));
 
         return ms;
     }
@@ -155,10 +156,31 @@ namespace btm {
      * @return Pointer to the created gl_prim (as gl_ucs).
      */
     gl_prim* create_UCS(GLenum drmode /*= GL_FILL*/, bool dr_el /*= true*/) {
-        std::unique_ptr<mesh_data> mdata(create_UCS_mesh());
+        std::unique_ptr<gl_mesh> mdata(create_UCS_mesh());
         gl_prim* p = new gl_ucs();
         p->create_from_mesh(mdata.get(), drmode, dr_el);
         p->set_draw_mode(drmode);
         return p;
     }
+
+    gl_prim* create_prim(btm::mesh::MeshExplicit* ms, GLenum drmode /*= GL_LINE*/, bool dr_el /*= true*/) {
+        if (!ms) return nullptr;
+        gl_mesh mdata;
+        build_gl_mesh(ms, mdata);
+        gl_prim* prim = new gl_prim;
+        prim->create_from_mesh(&mdata, drmode);
+        prim->set_draw_mode(drmode);
+        return prim;
+    }
+
+    gl_prim* create_prim(std::vector<btm::geometry::Triangle>& triangles, GLenum drmode /*= GL_FILL*/, bool dr_el /*= true*/) {
+        if (triangles.empty()) return nullptr;
+        gl_mesh mdata;
+        build_gl_mesh(triangles, mdata);
+        gl_prim* prim = new gl_prim;
+        prim->create_from_mesh(&mdata, drmode);
+        prim->set_draw_mode(drmode);
+        return prim;
+    }
+
 }

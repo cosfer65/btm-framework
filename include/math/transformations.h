@@ -3,7 +3,12 @@
 #include "matrix.h"
 #include "vector.h"
 
-namespace btm {
+// tranformation matrices for 3D graphics which require float precision
+// they are also used for 3D geometry processing, e.g. for computing curvature whiich require double precision, 
+// we define the code using templates
+// they are all 4x4 matrices, because we use homogeneous coordinates for 3D points and vectors
+
+namespace btm::math {
     template <typename T>
     basemat4<T> translation_matrix(T x, T y, T z) {
         basemat4<T> t;

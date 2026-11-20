@@ -4,52 +4,119 @@
 #include <unordered_map>
 #include <unordered_set>
 
-namespace btm {
-    struct HalfEdgeMesh {
-        using index_t = std::uint32_t;
-        static constexpr index_t invalid = std::numeric_limits<index_t>::max();
+#include  "types.h"
 
-        struct Vertex {
-            index_t halfedge = invalid;   // one outgoing half-edge (origin at this vertex)
-        };
+#include "vector.h"
 
-        struct Face {
-            index_t halfedge = invalid;   // one half-edge on the face cycle
-        };
+#include  "mesh_commons.h"
 
-        struct HalfEdge {
-            index_t target = invalid;     // vertex this half-edge points TO
-            index_t origin = invalid;     // vertex this half-edge originates FROM
-            index_t twin = invalid;     // opposite half-edge
-            index_t next = invalid;     // next half-edge in face cycle
-            index_t face = invalid;     // face this half-edge belongs to
-        };
+namespace btm::mesh {
+    class MeshExplicit;
 
-        std::vector<Vertex>   vertices;
-        std::vector<Face>     faces;
-        std::vector<HalfEdge> halfedges;
+    struct EdgeKey {
+        index_t a, b;
+        bool operator==(const EdgeKey& o) const { return a == o.a && b == o.b; }
+    };
+
+    struct EdgeKeyHash {
+        std::size_t operator()(const EdgeKey& k) const {
+            return (std::size_t(k.a) << 32) ^ std::size_t(k.b);
+        }
+    };
+
+    struct MeshHalfEdge {
+        // mesh topology
+        std::vector<he_vertex>   vertices;
+        std::vector<he_face>     faces;
+        std::vector<he_edge>     halfedges;
+
+        std::unordered_map<EdgeKey, index_t, EdgeKeyHash> halfedge_map;
+
+        // mesh geometry
+        std::vector<mesh_vertex> e_vertices;
+        std::vector<mesh_face>  e_faces;
+
+        // mesh adjacency
+        std::vector<VertexAdjacency> vertex_adjacency;     // faces incident to each vertex and neighboring vertices
+        std::vector<FaceAdjacency> face_adjacency;  // faces adjacent to each face
+
+        size_t num_vertices() const { return vertices.size(); }
+        size_t num_faces() const { return faces.size(); }
+
+        inline btm::math::dvec3 vertex_position(index_t index) const {
+            if (e_vertices.size() <= index)
+                return btm::math::dvec3(0, 0, 0);
+            return e_vertices[index].position;
+        }
+        inline btm::math::dvec3 vertex_normal(index_t index) const {
+            if (e_vertices.size() <= index)
+                return btm::math::dvec3(0, 0, 0);
+            return e_vertices[index].normal;
+        }
+
+        inline const std::vector<_UINT32>& vertex_neighbor_vertices(_UINT32 vertex_index) const { return vertex_adjacency[vertex_index].neighbor_vertices; }
 
         void clear() {
             vertices.clear();
             faces.clear();
             halfedges.clear();
+            halfedge_map.clear();
+
+            e_vertices.clear();
+            e_faces.clear();
+            vertex_adjacency.clear();
+            face_adjacency.clear();
+        }
+
+        index_t add_vertices(index_t many) {
+            index_t start = static_cast<index_t>(vertices.size());
+            vertices.resize(start + many);
+            return start;
         }
 
         index_t add_vertex() {
             vertices.emplace_back();
+            // e_vertices.push_back(mesh_vertex{ btm::math::dvec3(0.0, 0.0, 0.0), btm::math::dvec3(0.0, 0.0, 0.0), 0.0, 0.0, 0.0, false });
             return static_cast<index_t>(vertices.size() - 1);
+        }
+
+        _UINT32 add_vertex(size_t id, const btm::math::dvec3& position) {
+            e_vertices.push_back(mesh_vertex{ position, btm::math::dvec3(0.0, 0.0, 0.0), 0.0, 0.0, 0.0, false });
+            return add_vertex();
         }
 
         index_t add_face() {
             faces.emplace_back();
+            // e_faces.push_back(mesh_face{ 0, 0, 0 });
             return static_cast<index_t>(faces.size() - 1);
+        }
+
+        _UINT32 add_face(_UINT32 v0, _UINT32 v1, _UINT32 v2, _UINT32 base) {
+            e_faces.push_back(mesh_face{ v0, v1, v2 });
+            return add_face();
+        }
+
+        _UINT32 add_face(_UINT32 v0, _UINT32 v1, _UINT32 v2, _UINT32 v3, _UINT32 base) {
+            // For quads, we can split them into two triangles (v0, v1, v2) and (v0, v2, v3)
+            add_face(v0, v1, v2, base);
+            return add_face(v0, v2, v3, base);
         }
 
         index_t add_halfedge(index_t origin, index_t target) {
             halfedges.emplace_back();
             halfedges.back().origin = origin;
             halfedges.back().target = target;
-            return static_cast<index_t>(halfedges.size() - 1);
+            index_t h = static_cast<index_t>(halfedges.size() - 1);
+            halfedge_map[{origin, target}] = h;
+            return h;
+        }
+
+        index_t findEdge(index_t origin, index_t target) const {
+            auto it = halfedge_map.find({origin, target});
+            if (it != halfedge_map.end()) {
+                return it->second;
+            }
+            return invalid;
         }
 
         bool is_valid(index_t h) const {
@@ -64,9 +131,29 @@ namespace btm {
         index_t next(index_t h) const { return halfedges[h].next; }
         index_t to_vertex(index_t h) const { return halfedges[h].target; }
         index_t face_of(index_t h) const { return halfedges[h].face; }
+        index_t opposite_face_of(index_t h) const { 
+            index_t o = halfedges[h].twin;
+            if (o != invalid) {
+                return halfedges[o].face;
+            }
+            return invalid;
+        }
+
+        void face_neighbors(index_t face_id, std::vector<std::size_t>& neighbors) const {
+            neighbors.clear();
+            for_each_halfedge_in_face(face_id, [&](index_t h) {
+                index_t twin_h = halfedges[h].twin;
+                if (is_valid(twin_h)) {
+                    index_t neighbor_face = halfedges[twin_h].face;
+                    if (is_valid(neighbor_face)) {
+                        neighbors.push_back(neighbor_face);
+                    }
+                }
+                });
+        }
 
         // ------------------------------------------------------------
-        // Face cycle iteration
+        // he_face cycle iteration
         // ------------------------------------------------------------
         template <typename Func>
         void for_each_halfedge_in_face(index_t face_id, Func func) const {
@@ -79,7 +166,7 @@ namespace btm {
         }
 
         // ------------------------------------------------------------
-        // Vertex outgoing half-edges (around vertex)
+        // he_vertex outgoing half-edges (around vertex)
         // ------------------------------------------------------------
         template <typename Func>
         void for_each_outgoing_halfedge(index_t v, Func func) const {
@@ -96,7 +183,7 @@ namespace btm {
         }
 
         // ------------------------------------------------------------
-        // Vertex neighbors (1-ring)
+        // he_vertex neighbors (1-ring)
         // ------------------------------------------------------------
         template <typename Func>
         void for_each_vertex_neighbor(index_t v, Func func) const {
@@ -174,240 +261,78 @@ namespace btm {
         // ------------------------------------------------------------
         // Build half-edge mesh from explicit mesh
         // ------------------------------------------------------------
-        template <typename MESH>
-        void build_from_explicit(const MESH& mesh) {
-            clear();
-
-            auto  tris = mesh.get_faces();
-
-            vertices.resize(mesh.num_vertices());
-            faces.resize(mesh.num_faces());
-            halfedges.reserve(mesh.num_faces() * 3);
-
-            struct EdgeKey {
-                index_t a, b;
-                bool operator==(const EdgeKey& o) const { return a == o.a && b == o.b; }
-            };
-
-            struct EdgeKeyHash {
-                std::size_t operator()(const EdgeKey& k) const {
-                    return (std::size_t(k.a) << 32) ^ std::size_t(k.b);
-                }
-            };
-
-            std::unordered_map<EdgeKey, index_t, EdgeKeyHash> edge_map;
-
-            for (index_t f = 0; f < tris.size(); ++f) {
-                const auto& tri = tris[f];
-
-                index_t v0 = tri.v0;
-                index_t v1 = tri.v1;
-                index_t v2 = tri.v2;
-
-                index_t h0 = add_halfedge(v0, v1); // v0 -> v1
-                index_t h1 = add_halfedge(v1, v2); // v1 -> v2
-                index_t h2 = add_halfedge(v2, v0); // v2 -> v0
-
-                faces[f].halfedge = h0;
-
-                halfedges[h0].face = f;
-                halfedges[h1].face = f;
-                halfedges[h2].face = f;
-
-                halfedges[h0].next = h1;
-                halfedges[h1].next = h2;
-                halfedges[h2].next = h0;
-
-                auto register_edge = [&](index_t from, index_t to, index_t h) {
-                    EdgeKey key{ std::min(from, to), std::max(from, to) };
-
-                    auto it = edge_map.find(key);
-                    if (it == edge_map.end()) {
-                        edge_map[key] = h;
-                    }
-                    else {
-                        index_t h_twin = it->second;
-                        halfedges[h].twin = h_twin;
-                        halfedges[h_twin].twin = h;
-                    }
-                    };
-
-                register_edge(v0, v1, h0);
-                register_edge(v1, v2, h1);
-                register_edge(v2, v0, h2);
-
-                // IMPORTANT: assign outgoing half-edge from ORIGIN vertex
-                if (vertices[v0].halfedge == invalid) vertices[v0].halfedge = h0;
-                if (vertices[v1].halfedge == invalid) vertices[v1].halfedge = h1;
-                if (vertices[v2].halfedge == invalid) vertices[v2].halfedge = h2;
-            }
-        }
+        void build_from_explicit(MeshExplicit& mesh);
 
         // ------------------------------------------------------------
         // Build half-edge mesh from triangle list
         // ------------------------------------------------------------
-        void build(int num_vertices, const std::vector<std::tuple<int, int, int>>& tris) {
-            clear();
-
-            vertices.resize(num_vertices);
-            faces.resize(tris.size());
-            halfedges.reserve(tris.size() * 3);
-
-            struct EdgeKey {
-                index_t a, b;
-                bool operator==(const EdgeKey& o) const { return a == o.a && b == o.b; }
-            };
-
-            struct EdgeKeyHash {
-                std::size_t operator()(const EdgeKey& k) const {
-                    return (std::size_t(k.a) << 32) ^ std::size_t(k.b);
-                }
-            };
-
-            std::unordered_map<EdgeKey, index_t, EdgeKeyHash> edge_map;
-
-            for (index_t f = 0; f < tris.size(); ++f) {
-                const auto& tri = tris[f];
-
-                index_t v0 = std::get<0>(tri);
-                index_t v1 = std::get<1>(tri);
-                index_t v2 = std::get<2>(tri);
-
-                index_t h0 = add_halfedge(v0, v1); // v0 -> v1
-                index_t h1 = add_halfedge(v1, v2); // v1 -> v2
-                index_t h2 = add_halfedge(v2, v0); // v2 -> v0
-
-                faces[f].halfedge = h0;
-
-                halfedges[h0].face = f;
-                halfedges[h1].face = f;
-                halfedges[h2].face = f;
-
-                halfedges[h0].next = h1;
-                halfedges[h1].next = h2;
-                halfedges[h2].next = h0;
-
-                auto register_edge = [&](index_t from, index_t to, index_t h) {
-                    EdgeKey key{ std::min(from, to), std::max(from, to) };
-
-                    auto it = edge_map.find(key);
-                    if (it == edge_map.end()) {
-                        edge_map[key] = h;
-                    }
-                    else {
-                        index_t h_twin = it->second;
-                        halfedges[h].twin = h_twin;
-                        halfedges[h_twin].twin = h;
-                    }
-                    };
-
-                register_edge(v0, v1, h0);
-                register_edge(v1, v2, h1);
-                register_edge(v2, v0, h2);
-
-                // IMPORTANT: assign outgoing half-edge from ORIGIN vertex
-                if (vertices[v0].halfedge == invalid) vertices[v0].halfedge = h0;
-                if (vertices[v1].halfedge == invalid) vertices[v1].halfedge = h1;
-                if (vertices[v2].halfedge == invalid) vertices[v2].halfedge = h2;
-            }
-        }
+        void build(int num_vertices, const std::vector<std::tuple<int, int, int>>& tris);
 
         // ------------------------------------------------------------
         // Create boundary half-edges for edges without twins
         // ------------------------------------------------------------
-        void build_boundary_halfedges() {
-            const index_t H = static_cast<index_t>(halfedges.size());
-
-            for (index_t h = 0; h < H; ++h) {
-                if (halfedges[h].twin != invalid)
-                    continue;
-
-                index_t v_to = halfedges[h].origin;
-                index_t v_from = halfedges[h].target;
-
-                index_t hb = add_halfedge(v_from, v_to);
-
-                halfedges[h].twin = hb;
-                halfedges[hb].twin = h;
-
-                halfedges[hb].face = invalid; // boundary
-                halfedges[hb].next = invalid; // will be set in boundary cycles
-            }
-        }
+        void build_boundary_halfedges();
 
         // ------------------------------------------------------------
         // Robust boundary cycle builder
         // ------------------------------------------------------------
-        void build_boundary_cycles() {
-            const index_t H = static_cast<index_t>(halfedges.size());
-            std::vector <index_t> boundary_halfedges;
-
-            // collect all boundary half-edges
-            for (index_t h = 0; h < H; ++h) {
-                if (halfedges[h].face != invalid)
-                    continue; // not a boundary half-edge
-                boundary_halfedges.push_back(h);
-            }
-
-            // build chains using boundary half-edges
-
-            // build a fast lookup from origin -> boundary half-edge
-            std::unordered_map<index_t, index_t> origin_to_he;
-            origin_to_he.reserve(boundary_halfedges.size() * 2 + 1);
-            for (index_t h : boundary_halfedges) {
-                origin_to_he[halfedges[h].origin] = h;
-            }
-
-            // track which half-edges we've linked to avoid revisiting
-            std::unordered_set<index_t> linked;
-            linked.reserve(boundary_halfedges.size() * 2 + 1);
-
-            for (index_t start_he : boundary_halfedges) {
-                if (linked.find(start_he) != linked.end())
-                    continue;
-
-                index_t start = start_he;
-                index_t end = start_he;
-
-                while (true) {
-                    auto it = origin_to_he.find(halfedges[end].target);
-                    if (it == origin_to_he.end())
-                        break; // no matching boundary half-edge
-                    index_t hB = it->second;
-                    if (halfedges[end].next != invalid)
-                        break; // already linked
-                    halfedges[end].next = hB;
-                    // std::cout << "linking boundary half-edge " << end << " to " << hB << "\n";
-                    linked.insert(end);
-                    end = hB;
-                    if (end == start)
-                    {
-                        linked.insert(end);
-                        break; // closed cycle
-                    }
-                    if (linked.find(end) != linked.end())
-                        break; // reached already processed half-edge, stop to avoid loops
-                }
-            }
-        }
+        void build_boundary_cycles();
 
         // ------------------------------------------------------------
         // Validation
         // ------------------------------------------------------------
-        bool validate() const {
-            for (index_t h = 0; h < halfedges.size(); ++h) {
-                const auto& HE = halfedges[h];
+        bool validate() const;
 
-                if (HE.target >= vertices.size()) return false;
-                if (HE.twin != invalid && HE.twin >= halfedges.size()) return false;
-                if (HE.next != invalid && HE.next >= halfedges.size()) return false;
-                if (HE.face != invalid && HE.face >= faces.size()) return false;
+        void face_neighbors(std::size_t faceIndex, std::vector<std::size_t>& neighbors) const {
+            index_t h0 = faces[faceIndex].halfedge;
+            index_t h = h0;
+            do {
+                // collect incident faces of the half-edge's twin
+                auto t = halfedges[h].twin;
+                if (is_valid(t)) {
+                    index_t neighbor_face = halfedges[t].face;
+                    if (is_valid(neighbor_face) && neighbor_face != faceIndex) {
+                        neighbors.push_back(neighbor_face);
+                    }
+                }
+                h = halfedges[h].next;
+            } while (h != h0);
 
-                if (HE.twin != invalid)
-                    if (halfedges[HE.twin].twin != h)
-                        return false;
-            }
-            return true;
         }
+        btm::math::dvec3 get_face_normal(_UINT32 face_index) const {
+            if (face_index >= e_faces.size()) {
+                return btm::math::dvec3(0, 0, 0);
+            }
+            return e_faces[face_index].normal;
+        }
+    };
+
+
+    class IMeshHalfEdge : public IMeshSource {
+        MeshHalfEdge* m_mesh;
+    public:
+        IMeshHalfEdge(MeshHalfEdge* m) :m_mesh(m) {}
+        virtual ~IMeshHalfEdge() {}
+
+        virtual size_t num_vertices() const { return m_mesh->num_vertices(); }
+        virtual size_t num_faces() const { return m_mesh->num_faces(); }
+        virtual size_t num_edges() const { return 0; /*m_mesh->num_edges();*/ }
+
+        virtual int* edge_incident_faces(_UINT32 edge_index) const { return nullptr; }
+        virtual int* edge_incident_faces(index_t origin, index_t target) const { return nullptr; }
+        virtual mesh_edge* edge(_UINT32 edge_index) const { return nullptr; }
+
+        virtual const btm::math::dpoint3 get_vertex_position(_UINT32 vertex_index) const { return m_mesh->vertex_position(vertex_index); }
+        virtual const btm::math::dpoint3 get_vertex_normal(_UINT32 vertex_index) const { return m_mesh->vertex_normal(vertex_index); }
+        virtual const std::vector<_UINT32>& vertex_neighbor_vertices(_UINT32 vertex_index) const { return m_mesh->vertex_neighbor_vertices(vertex_index); }
+
+        virtual mesh_vertex* vertex(size_t index) const { return &(m_mesh->e_vertices[index]); }
+        virtual mesh_face* face(size_t index) const { return &(m_mesh->e_faces[index]); }
+        virtual std::vector<_UINT32>& vertex_incident_faces(_UINT32 vertex_index) const { return m_mesh->vertex_adjacency[vertex_index].incident_faces; }
+        virtual std::vector<_UINT32>& vertex_incident_vertices(_UINT32 vertex_index) const { return m_mesh->vertex_adjacency[vertex_index].neighbor_vertices; }
+        virtual VertexAdjacency& vertex_adjacency(_UINT32 vertex_index) const { return m_mesh->vertex_adjacency[vertex_index]; }
+
+        virtual void face_neighbors(std::size_t faceIndex, std::vector<std::size_t>& neighbors) const { return m_mesh->face_neighbors(faceIndex, neighbors); }
+        virtual const btm::math::dpoint3 get_face_normal(_UINT32 face_index) const { return m_mesh->get_face_normal(face_index); }
     };
 } // namespace btm

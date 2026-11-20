@@ -4,58 +4,53 @@
 
 // Axis-Aligned Bounding Box (AABB) structure and related functions
 
-namespace btm {
-    template <typename T>
+namespace btm::geometry {
     struct AABB {
-        basepoint3<T> min_p;
-        basepoint3<T> max_p;
+        btm::math::dpoint3 min_p;
+        btm::math::dpoint3 max_p;
 
         AABB()
             : min_p{ 0.0f, 0.0f, 0.0f }
             , max_p{ 0.0f, 0.0f, 0.0f }
         {}
 
-        AABB(const basepoint3<T>& mi, const basepoint3<T>& ma)
+        AABB(const btm::math::dpoint3& mi, const btm::math::dpoint3& ma)
             : min_p(mi), max_p(ma)
         {}
     };
 
-    template <typename T>
-    inline AABB<T> merge(const AABB<T>& a, const AABB<T>& b) {
-        basepoint3<T> mi{
+    inline AABB merge(const AABB& a, const AABB& b) {
+        btm::math::dpoint3 mi{
             std::min(a.min_p.x(), b.min_p.x()),
             std::min(a.min_p.y(), b.min_p.y()),
             std::min(a.min_p.z(), b.min_p.z())
         };
-        basepoint3<T> ma{
+        btm::math::dpoint3 ma{
             std::max(a.max_p.x(), b.max_p.x()),
             std::max(a.max_p.y(), b.max_p.y()),
             std::max(a.max_p.z(), b.max_p.z())
         };
-        return AABB<T>{ mi, ma };
+        return AABB{ mi, ma };
     }
 
-    template <typename T>
-    inline bool intersects(const AABB<T>& a, const AABB<T>& b) {
+    inline bool intersects(const AABB& a, const AABB& b) {
         if (a.max_p.x() < b.min_p.x() || a.min_p.x() > b.max_p.x()) return false;
         if (a.max_p.y() < b.min_p.y() || a.min_p.y() > b.max_p.y()) return false;
         if (a.max_p.z() < b.min_p.z() || a.min_p.z() > b.max_p.z()) return false;
         return true;
     }
 
-    template <typename T>
-    inline void expand(AABB<T>& box, T amount) {
+    inline void expand(AABB& box, double amount) {
         box.min_p.x() -= amount;
         box.min_p.y() -= amount;
         box.min_p.z() -= amount;
         box.max_p.x() += amount;
         box.max_p.y() += amount;
-        box.max_p.z += amount;
+        box.max_p.z() += amount;
     }
 
-    template <typename T>
-    inline T surfaceArea(const AABB<T>& box) {
-        basevec3<T> extents{
+    inline double surfaceArea(const AABB& box) {
+        btm::math::dvec3 extents{
             box.max_p.x() - box.min_p.x(),
             box.max_p.y() - box.min_p.y(),
             box.max_p.z() - box.min_p.z()
@@ -65,9 +60,8 @@ namespace btm {
             extents.y() * extents.z());
     }
 
-    template <typename T>
-    inline basepoint3<T> center(const AABB<T>& box) {
-        return basepoint3<T>{
+    inline btm::math::dpoint3 center(const AABB& box) {
+        return btm::math::dpoint3{
             0.5f * (box.min_p.x() + box.max_p.x()),
                 0.5f * (box.min_p.y() + box.max_p.y()),
                 0.5f * (box.min_p.z() + box.max_p.z())

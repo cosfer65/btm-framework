@@ -3,47 +3,44 @@
 #include "tetrahedron.h"
 #include "vector.h"
 
-namespace btm {
+namespace btm::geometry {
 
     // N_i(p) = barycentric weight w_i
-    template <typename T>
-    inline Barycentric4<T> shapeFunctions(const Tetrahedron<T>& t, const basepoint3<T>& p) {
+    inline Barycentric4 shapeFunctions(const Tetrahedron& t, const btm::math::dpoint3& p) {
         return barycentric(t, p);
     }
 
     // Gradients of shape functions (constant per element)
-    template <typename T>
     struct ShapeFunctionGradients {
-        basevec3<T> gradN0;
-        basevec3<T> gradN1;
-        basevec3<T> gradN2;
-        basevec3<T> gradN3;
+        btm::math::dvec3 gradN0;
+        btm::math::dvec3 gradN1;
+        btm::math::dvec3 gradN2;
+        btm::math::dvec3 gradN3;
     };
 
-    template <typename T>
-    inline ShapeFunctionGradients<T> shapeFunctionGradients(const Tetrahedron<T>& t) {
+    inline ShapeFunctionGradients shapeFunctionGradients(const Tetrahedron& t) {
         // Using formula: grad N_i = (1 / (6V)) * n_i
         // where n_i is normal of opposite face with proper sign.
-        T v6 = signedVolume6(t);
+        double v6 = signedVolume6(t);
         if (v6 == 0) {
-            return ShapeFunctionGradients<T>{
-                basevec3<T>{0,0,0}, basevec3<T>{0,0,0}, basevec3<T>{0,0,0}, basevec3<T>{0,0,0}
+            return ShapeFunctionGradients{
+                btm::math::dvec3{0,0,0}, btm::math::dvec3{0,0,0}, btm::math::dvec3{0,0,0}, btm::math::dvec3{0,0,0}
             };
         }
 
         // Opposite faces:
         // N0 opposite face (b,c,d)
-        basevec3<T> n0 = cross(t.c - t.b, t.d - t.b);
+        btm::math::dvec3 n0 = btm::math::cross(t.c - t.b, t.d - t.b);
         // N1 opposite face (a,d,c)
-        basevec3<T> n1 = cross(t.d - t.a, t.c - t.a);
+        btm::math::dvec3 n1 = btm::math::cross(t.d - t.a, t.c - t.a);
         // N2 opposite face (a,b,d)
-        basevec3<T> n2 = cross(t.b - t.a, t.d - t.a);
+        btm::math::dvec3 n2 = btm::math::cross(t.b - t.a, t.d - t.a);
         // N3 opposite face (a,c,b)
-        basevec3<T> n3 = cross(t.c - t.a, t.b - t.a);
+        btm::math::dvec3 n3 = btm::math::cross(t.c - t.a, t.b - t.a);
 
-        T inv6V = 1.0 / v6;
+        double inv6V = 1.0 / v6;
 
-        ShapeFunctionGradients<T> g;
+        ShapeFunctionGradients g;
         g.gradN0 = n0 * inv6V;
         g.gradN1 = n1 * inv6V;
         g.gradN2 = n2 * inv6V;

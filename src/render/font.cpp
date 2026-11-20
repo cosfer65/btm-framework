@@ -1,10 +1,14 @@
-#include "glew.h"
 #include "font.h"
+#include "glew.h"
+#include <windows.h>
 
 // works ONLY in Windows
 static PFNGLWINDOWPOS2IPROC glWindowPos2i = NULL;
 
-namespace btm {
+namespace btm::graphics {
+    struct font_internals {
+        GLYPHMETRICSFLOAT gmf[256];         ///< Holds orientation and placement metrics for each glyph.
+    };
 
     /**
      * @brief Font map type for managing font name to font object mapping.
@@ -162,7 +166,9 @@ namespace btm {
      */
     void gl_font::init()
     {
-        screenPos = ivec2(10);
+        m_internals = new font_internals();
+
+        screenPos = btm::math::ivec2(10);
 
         if (!glWindowPos2i)
             glWindowPos2i = (PFNGLWINDOWPOS2IPROC)wglGetProcAddress("glWindowPos2i");
@@ -197,7 +203,7 @@ namespace btm {
             return;
 
         SelectObject(hDC, hFont);
-        wglUseFontOutlines(hDC, 0, 255, listBase, (FLOAT)0.0f, (FLOAT)depth, WGL_FONT_POLYGONS, gmf);
+        wglUseFontOutlines(hDC, 0, 255, listBase, (FLOAT)0.0f, (FLOAT)depth, WGL_FONT_POLYGONS, m_internals->gmf);
     }
 
     /**
@@ -254,9 +260,9 @@ namespace btm {
         // center the text
         for (unsigned int loop = 0; loop < (strlen(text)); loop++)	// find length of text
         {
-            length += gmf[text[loop]].gmfCellIncX;		        // increase length by character's width
+            length += m_internals->gmf[text[loop]].gmfCellIncX;		        // increase length by character's width
         }
-        fvec3 offset(0, 0, 0);
+        btm::math::fvec3 offset(0, 0, 0);
         switch (alignment)
         {
         case ALIGN_CENTER:
@@ -274,13 +280,13 @@ namespace btm {
         glListBase(listBase);
         for (auto i = 0; i < strlen(text); ++i)
         {
-            fmat4 ttm = tmat;
-            translate_matrix(ttm, offset);
+            btm::math::fmat4 ttm = tmat;
+            btm::math::translate_matrix(ttm, offset);
             // putting translation at the end treats the text as a unit
-            fmat4 ob_matrix = rmat * smat * ttm;
+            btm::math::fmat4 ob_matrix = rmat * smat * ttm;
             shader->set_uniform("model", ob_matrix);
             glCallLists(1, GL_UNSIGNED_BYTE, &text[i]);
-            offset.x() += gmf[text[i]].gmfCellIncX;
+            offset.x() += m_internals->gmf[text[i]].gmfCellIncX;
         }
         glPopAttrib();
     }

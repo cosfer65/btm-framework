@@ -3,24 +3,25 @@
 #include <vector>
 #include <iostream>
 
+#include "types.h"
 #include "handle.h"
 
-namespace btm {
-    constexpr uint32_t INDEX_BITS = 20;
-    constexpr uint32_t GEN_BITS = 12;
+namespace btm::platform {
+    constexpr _UINT32 INDEX_BITS = 20;
+    constexpr _UINT32 GEN_BITS = 12;
 
-    constexpr uint32_t INDEX_MASK = (1u << INDEX_BITS) - 1u;
-    constexpr uint32_t GEN_MASK = (1u << GEN_BITS) - 1u;
+    constexpr _UINT32 INDEX_MASK = (1u << INDEX_BITS) - 1u;
+    constexpr _UINT32 GEN_MASK = (1u << GEN_BITS) - 1u;
 
-    inline uint32_t makeHandle(uint32_t index, uint32_t generation) {
+    inline _UINT32 makeHandle(_UINT32 index, _UINT32 generation) {
         return (generation << INDEX_BITS) | index;
     }
 
-    inline uint32_t handleIndex(uint32_t h) {
+    inline _UINT32 handleIndex(_UINT32 h) {
         return h & INDEX_MASK;
     }
 
-    inline uint32_t handleGeneration(uint32_t h) {
+    inline _UINT32 handleGeneration(_UINT32 h) {
         return (h >> INDEX_BITS) & GEN_MASK;
     }
 
@@ -28,14 +29,14 @@ namespace btm {
     struct Slot {
         T resource;
         bool alive = false;
-        uint32_t generation = 0;
+        _UINT32 generation = 0;
         std::string debugName;
     };
 
     template<typename T>
     class HandleManager {
     public:
-        using Handle = uint32_t;
+        using Handle = _UINT32;
 
         HandleManager() {
 
@@ -56,7 +57,7 @@ namespace btm {
 
         GenericHandle create(auto&&... args)
         {
-            uint32_t index = findFreeSlot();
+            _UINT32 index = findFreeSlot();
             Slot<T>& slot = slots[index];
 
             slot.resource = T(std::forward<decltype(args)>(args)...);
@@ -70,8 +71,8 @@ namespace btm {
 
         T* get(GenericHandle gh)
         {
-            uint32_t index = handleIndex(gh);
-            uint32_t gen = handleGeneration(gh);
+            _UINT32 index = handleIndex(gh);
+            _UINT32 gen = handleGeneration(gh);
 
             if (index >= slots.size()) return nullptr;
 
@@ -84,8 +85,8 @@ namespace btm {
 
         void destroy(GenericHandle gh)
         {
-            uint32_t index = handleIndex(gh);
-            uint32_t gen = handleGeneration(gh);
+            _UINT32 index = handleIndex(gh);
+            _UINT32 gen = handleGeneration(gh);
 
             if (index >= slots.size()) return;
 
@@ -106,10 +107,10 @@ namespace btm {
     private:
         std::vector<Slot<T>> slots;
 
-        uint32_t findFreeSlot()
+        _UINT32 findFreeSlot()
         {
-            uint32_t slotCount = static_cast<uint32_t>(slots.size());
-            for (uint32_t i = 0; i < slotCount; ++i)
+            _UINT32 slotCount = static_cast<_UINT32>(slots.size());
+            for (_UINT32 i = 0; i < slotCount; ++i)
                 if (!slots[i].alive)
                     return i;
 

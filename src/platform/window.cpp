@@ -1,17 +1,33 @@
-#include <windows.h>
 #include "glew.h"
 #include "window.h"
 #include "gl_context.h"
-#include "application.h"
 
-namespace btm
+#include "to_windows.h"
+
+namespace btm::platform
 {
-    void cWindow::handle_mouse_message(UINT message, WPARAM wParam, LPARAM lParam)
+    _INT64 cWindow::OnCreate() {
+        if (supports_gl)
+            pGLContext = new GLContext(hWnd);
+        return 0;
+    }
+    _INT64 cWindow::OnDestroy()
+    {
+        if (pGLContext)
+        {
+            delete pGLContext;
+            pGLContext = nullptr;
+        }
+        hWnd = nullptr;
+        return 0;
+    }
+
+    void cWindow::handle_mouse_message(_UINT message, WPARAM wParam, LPARAM lParam)
     {
         int x, y;
         x = LOWORD(lParam);
         y = HIWORD(lParam);
-        unsigned __int64 extra = wParam & 0x7f;
+        _UINT64 extra = wParam & 0x7f;
 
         switch (message)
         {
@@ -51,10 +67,10 @@ namespace btm
             onMouseWheel(x, extra);
             break;
         }
-        callback_registry::invoke_mouse_callback(message, x, y, extra);
+        invoke_mouse_callback(message, x, y, extra);
     }
 
-    LRESULT cWindow::WndProc(UINT msg, WPARAM wParam, LPARAM lParam)
+    _INT64 cWindow::WndProc(_UINT msg, WPARAM wParam, LPARAM lParam)
     {
         if (msg >= WM_MOUSEFIRST && msg <= WM_MOUSELAST)
         {
@@ -86,8 +102,7 @@ namespace btm
         case WM_KEYDOWN:
             if ((wParam >= 0) && (wParam <= 255))
             { // Is Key (wParam) In A Valid Range?
-                if (callback_registry::invoke_kbd_callback(WM_KEYDOWN, (int)wParam)) return 0; // handled by callback
-                GetApp()->on_key_down((int)wParam); // Set The Selected Key (wParam) To True
+                if (invoke_kbd_callback(WM_KEYDOWN, (int)wParam)) return 0; // handled by callback
                 on_key_down((int)wParam);
                 return 0;
             }
@@ -96,8 +111,7 @@ namespace btm
         case WM_KEYUP:
             if ((wParam >= 0) && (wParam <= 255))
             { // Is Key (wParam) In A Valid Range?
-                if (callback_registry::invoke_kbd_callback(WM_KEYUP, (int)wParam)) return 0; // handled by callback
-                GetApp()->on_key_up((int)wParam); // Set The Selected Key (wParam) To False
+                if (invoke_kbd_callback(WM_KEYUP, (int)wParam)) return 0; // handled by callback
                 on_key_up((int)wParam);
                 return 0;             // Return
             }
@@ -110,83 +124,57 @@ namespace btm
             return OnPaint();
             break;
         case WM_COMMAND:
-            if (callback_registry::invoke_cmd_callback(LOWORD(wParam), 0)) return 0; // handled by callback
-            return GetApp()->onCommand(LOWORD(wParam));
+            if (invoke_cmd_callback(LOWORD(wParam), 0)) return 0; // handled by callback
             break;
         case WM_DESTROY:
             return OnDestroy();
             break;
         }
-        return DefWindowProc(hWnd, msg, wParam, lParam);
+        return DefWindowProc(to_HWND(hWnd), msg, wParam, lParam);
     }
 
-    LRESULT CALLBACK cWindow::StaticWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
+    bool cWindow::show_window(int nCmdShow)
     {
-        cWindow *pThis = nullptr;
+        if (hWnd)
+        {
+            ShowWindow(to_HWND(hWnd), nCmdShow);
+            UpdateWindow(to_HWND(hWnd));
+            return true;
+        }
+        return false;
+    }
 
-        if (msg == WM_NCCREATE)
-        {
-            CREATESTRUCT *cs = reinterpret_cast<CREATESTRUCT *>(lParam);
-            pThis = reinterpret_cast<cWindow *>(cs->lpCreateParams);
-            SetWindowLongPtr(hWnd, GWLP_USERDATA, (LONG_PTR)pThis);
-            pThis->hWnd = hWnd;
-        }
-        else
-        {
-            pThis = reinterpret_cast<cWindow *>(GetWindowLongPtr(hWnd, GWLP_USERDATA));
-        }
+    INT64 cWindow::OnPaint()
+    {
+        PAINTSTRUCT ps;
+        HDC hdc = BeginPaint(to_HWND(hWnd), &ps);
+        EndPaint(to_HWND(hWnd), &ps);
 
-        if (pThis && pThis->hWnd == hWnd)
-        {
-            return pThis->WndProc(msg, wParam, lParam);
-        }
-        return DefWindowProc(hWnd, msg, wParam, lParam);
+        return 0;
     }
 
     ////////////////////////////////////////////////////////////////
-    glView::glView() : cWindow() {}
-
-    LRESULT glView::OnCreate()
-    {
-        pGLContext = new GLContext(hWnd);
-
-        return 0;
+    glView::glView() : cWindow() {
+        supports_gl = true;
     }
-    LRESULT glView::OnPaint()
+
+    INT64 glView::OnPaint()
     {
         PAINTSTRUCT ps;
-        BeginPaint(hWnd, &ps);
-        EndPaint(hWnd, &ps);
+        BeginPaint(to_HWND(hWnd), &ps);
+        EndPaint(to_HWND(hWnd), &ps);
         return 0;
-    }
-    LRESULT glView::OnDestroy()
-    {
-        if (pGLContext)
-        {
-            delete pGLContext;
-            pGLContext = nullptr;
-        }
-        return 0;
-    }
-
-    void glView::begin_render()
-    {
-        pGLContext->begin_render();
-    }
-    void glView::end_render()
-    {
-        pGLContext->end_render();
     }
 
     void glView::render()
     {
-        if (!pGLContext)
+        if (!get_gl_context())
             return;
 
-        pGLContext->begin_render();
+        get_gl_context()->begin_render();
 
         RECT rc;
-        GetClientRect(hWnd, &rc);
+        GetClientRect(to_HWND(hWnd), &rc);
         int width = rc.right - rc.left;
         int height = rc.bottom - rc.top;
         if (height <= 0)
@@ -211,68 +199,62 @@ namespace btm
         glVertex2f(0.0f, 0.5f);
         glEnd();
 
-        pGLContext->end_render();
+        get_gl_context()->end_render();
     }
 
-    FrameWindow::FrameWindow(HINSTANCE hInstance) : hInst(hInstance) {}
+    FrameWindow::FrameWindow(instance_handle hInstance) : hInst(hInstance) {}
 
-    LRESULT FrameWindow::OnDestroy()
+    INT64 FrameWindow::OnDestroy()
     {
         if (pView)
         {
             delete pView;
             pView = nullptr;
         }
-        else {
-            if (pGLContext)
-            {
-                delete pGLContext;
-                pGLContext = nullptr;
-            }
-
-        }
         PostQuitMessage(0);
         return 0;
     }
 
-    LRESULT FrameWindow::OnCreate()
+    INT64 FrameWindow::OnCreate()
     {
         if (config.create_view) {
+            // the view window will handle OpenGL
+            supports_gl = false;
+
             // Create the view object
             pView = create_view();
 
             HWND hView = CreateWindowEx(
                 0, "ViewWindowClass", nullptr, WS_CHILD | WS_VISIBLE,
                 0, 0, 0, 0,
-                hWnd, nullptr, hInst,
+                to_HWND(hWnd), nullptr, to_HINSTANCE(hInst),
                 pView // lpCreateParams -> 'this' for glView
             );
 
             if (!hView)
             {
-                MessageBox(hWnd, "Failed to create view window", "Error", MB_ICONERROR);
+                MessageBox(to_HWND(hWnd), "Failed to create view window", "Error", MB_ICONERROR);
                 return -1;
             }
         }
         else {
-            pGLContext = new GLContext(hWnd);
-
-            
+            supports_gl = true;
+            cWindow::OnCreate();
         }
         return 0;
     }
 
-    LRESULT FrameWindow::OnSize(int cx, int cy)
+    INT64 FrameWindow::OnSize(int cx, int cy)
     {
         if (pView && pView->hWnd)
         {
-            MoveWindow(pView->hWnd, 0, 0, cx, cy, TRUE);
+            MoveWindow(to_HWND(pView->hWnd), 0, 0, cx, cy, TRUE);
             pView->OnSize(cx, cy);
         }
-        else if (pGLContext)
+        else if (get_gl_context())
         {
-            pGLContext->width() = cx;
-            pGLContext->height() = cy;
+            get_gl_context()->width() = cx;
+            get_gl_context()->height() = cy;
         }
         return 0;
     }

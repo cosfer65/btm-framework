@@ -3,9 +3,7 @@
 #include "vector.h"
 #include "shaders.h"
 
-using namespace btm;
-
-namespace btm {
+namespace btm::graphics {
 
     /**
      * @class cg_material
@@ -16,9 +14,9 @@ namespace btm {
      * apply them to a shader for rendering.
      */
     class cg_material {
-        fvec3 ambient;        ///< Ambient color component of the material.
-        fvec3 diffuse;        ///< Diffuse color component of the material.
-        fvec3 specular;       ///< Specular color component of the material.
+        btm::math::fvec3 ambient;        ///< Ambient color component of the material.
+        btm::math::fvec3 diffuse;        ///< Diffuse color component of the material.
+        btm::math::fvec3 specular;       ///< Specular color component of the material.
         float shine;         ///< Shininess coefficient for specular highlights.
 
         int diffuse_map;     ///< OpenGL texture ID for the diffuse map, or -1 if not used.
@@ -29,8 +27,8 @@ namespace btm {
         /**
          * @brief Constructs a cg_material with default color and texture values.
          */
-        cg_material() : ambient(fvec3(0.2f, 0.2f, 0.2f)),
-            diffuse(fvec3(.95f, .95f, .95f)), specular(fvec3(.5f, 0.5f, 0.5f)),
+        cg_material() : ambient(btm::math::fvec3(0.2f, 0.2f, 0.2f)),
+            diffuse(btm::math::fvec3(.95f, .95f, .95f)), specular(btm::math::fvec3(.5f, 0.5f, 0.5f)),
             shine(128.f), diffuse_map(-1), diffuse_index(-1),
             specular_map(-1), specular_index(-1) {
         }
@@ -45,7 +43,7 @@ namespace btm {
          * @brief Gets the ambient color component.
          * @return The ambient color as a fvec3.
          */
-        fvec3 get_ambient() const {
+        btm::math::fvec3 get_ambient() const {
             return ambient;
         }
 
@@ -53,7 +51,7 @@ namespace btm {
          * @brief Gets the diffuse color component.
          * @return The diffuse color as a fvec3.
          */
-        fvec3 get_diffuse() const {
+        btm::math::fvec3 get_diffuse() const {
             return diffuse;
         }
 
@@ -61,7 +59,7 @@ namespace btm {
          * @brief Gets the specular color component.
          * @return The specular color as a fvec3.
          */
-        fvec3 get_specular() const {
+        btm::math::fvec3 get_specular() const {
             return specular;
         }
 
@@ -69,7 +67,7 @@ namespace btm {
          * @brief Sets the ambient color component.
          * @param a The new ambient color.
          */
-        void set_ambient(const fvec3& a) {
+        void set_ambient(const btm::math::fvec3& a) {
             ambient = a;
         }
 
@@ -80,14 +78,14 @@ namespace btm {
          * @param a2 Blue component.
          */
         void set_ambient(float a0, float a1, float a2) {
-            ambient = fvec3(a0, a1, a2);
+            ambient = btm::math::fvec3(a0, a1, a2);
         }
 
         /**
          * @brief Sets the diffuse color component.
          * @param d The new diffuse color.
          */
-        void set_diffuse(const fvec3& d) {
+        void set_diffuse(const btm::math::fvec3& d) {
             diffuse = d;
         }
 
@@ -98,7 +96,7 @@ namespace btm {
          * @param a2 Blue component.
          */
         void set_diffuse(float a0, float a1, float a2) {
-            diffuse = fvec3(a0, a1, a2);
+            diffuse = btm::math::fvec3(a0, a1, a2);
         }
 
         /**
@@ -115,7 +113,7 @@ namespace btm {
          * @brief Sets the specular color component.
          * @param s The new specular color.
          */
-        void set_specular(const fvec3& s) {
+        void set_specular(const btm::math::fvec3& s) {
             specular = s;
         }
 
@@ -126,7 +124,7 @@ namespace btm {
          * @param a2 Blue component.
          */
         void set_specular(float a0, float a1, float a2) {
-            specular = fvec3(a0, a1, a2);
+            specular = btm::math::fvec3(a0, a1, a2);
         }
 
         /**

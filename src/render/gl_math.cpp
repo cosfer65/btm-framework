@@ -1,6 +1,6 @@
 #include "gl_math.h"
 
-namespace btm {
+namespace btm::graphics {
     //////////////////////////////////////////////////////////////////////////
     // view matrices, column major as OpenGL expects them
 
@@ -15,19 +15,19 @@ namespace btm {
      * @param upVector3D The up direction vector.
      * @return fmat4 The resulting view matrix.
      */
-    fmat4 lookAt(const fvec3& eyePosition3D, const fvec3& center3D, const fvec3& upVector3D) {
-        fvec3 forward(center3D - eyePosition3D);
+    btm::math::fmat4 lookAt(const btm::math::fvec3& eyePosition3D, const btm::math::fvec3& center3D, const btm::math::fvec3& upVector3D) {
+        btm::math::fvec3 forward(center3D - eyePosition3D);
         forward.normalize();
         // --------------------
         // right = forward x up
-        fvec3 right = forward.cross(upVector3D);
+        btm::math::fvec3 right = forward.cross(upVector3D);
         right.normalize();
         // --------------------
         // Recompute up as: up = right x forward
-        fvec3 up = right.cross(forward);
+        btm::math::fvec3 up = right.cross(forward);
         up.normalize();
         // --------------------
-        fmat4 result;
+        btm::math::fmat4 result;
         result[0] = right[0];
         result[4] = right[1];
         result[8] = right[2];
@@ -111,8 +111,8 @@ namespace btm {
      * @param zfar Far depth clipping plane (must be positive).
      * @return fmat4 The resulting perspective projection matrix.
      */
-    fmat4 perspective_matrix(float fovyInRadians, float aspectRatio, float znear, float zfar) {
-        fmat4 ret;
+    btm::math::fmat4 perspective_matrix(float fovyInRadians, float aspectRatio, float znear, float zfar) {
+        btm::math::fmat4 ret;
         perspective_matrix((float*)ret, fovyInRadians, aspectRatio, znear, zfar);
         return ret;
     }
@@ -168,9 +168,9 @@ namespace btm {
      * @param f Far depth clipping plane.
      * @return fmat4 The resulting orthographic projection matrix.
      */
-    fmat4 ortho(float l, float r, float b, float t, float n, float f)
+    btm::math::fmat4 ortho(float l, float r, float b, float t, float n, float f)
     {
-        fmat4 o;
+        btm::math::fmat4 o;
         ortho(o, l, r, b, t, n, f);
         return o;
     }

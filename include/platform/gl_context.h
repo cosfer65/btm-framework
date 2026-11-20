@@ -1,18 +1,18 @@
 #pragma once
 
-#include <windows.h>
+#include "platform_types.h"
 
-namespace btm
+namespace btm::platform
 {
+    struct context_internals;
     class GLContext
     {
-        HWND hWnd = nullptr;
-        HGLRC hGLRC = nullptr;
-        HDC hDC = nullptr;
+        context_internals* m_internals = nullptr;
+        window_handle m_window_handle = nullptr;
         int m_width;
         int m_height;
     public:
-        GLContext(HWND hwnd);
+        GLContext(window_handle whandle);
         ~GLContext();
 
         void begin_render();

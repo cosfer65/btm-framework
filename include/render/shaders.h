@@ -6,9 +6,7 @@
 #include "glew.h"
 #include "vector.h"
 
-using namespace btm;
-
-namespace btm {
+namespace btm::graphics {
     class gl_shader {
         GLuint program;
         GLint old_program;
@@ -47,16 +45,16 @@ namespace btm {
         void set_uniform(const std::string& name, float value) const {
             glUniform1f(glGetUniformLocation(program, name.c_str()), value);
         }
-        void set_uniform(const std::string& name, const fmat4& mat) const {
+        void set_uniform(const std::string& name, const btm::math::fmat4& mat) const {
             glUniformMatrix4fv(glGetUniformLocation(program, name.c_str()), 1, GL_FALSE, (float*)mat.data);
         }
-        void set_uniform(const std::string& name, const fmat3& mat) const {
+        void set_uniform(const std::string& name, const btm::math::fmat3& mat) const {
             glUniformMatrix3fv(glGetUniformLocation(program, name.c_str()), 1, GL_FALSE, (float*)mat.data);
         }
-        void set_uniform(const std::string& name, const fvec4& value) const {
+        void set_uniform(const std::string& name, const btm::math::fvec4& value) const {
             glUniform4fv(glGetUniformLocation(program, name.c_str()), 1, (float*)value.data);
         }
-        void set_uniform(const std::string& name, const fvec3& value) const {
+        void set_uniform(const std::string& name, const btm::math::fvec3& value) const {
             glUniform3fv(glGetUniformLocation(program, name.c_str()), 1, (float*)value.data);
         }
     };

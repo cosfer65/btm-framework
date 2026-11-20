@@ -3,7 +3,7 @@
 #include <fstream>
 #include <sstream>
 
-namespace btm {
+namespace btm::graphics {
     static GLuint CompileShader(GLenum type, const char* source)
     {
         GLuint shader = glCreateShader(type);

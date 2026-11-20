@@ -1,9 +1,9 @@
 #pragma once
 
-#include <cstdint>
+#include "types.h"
 
-namespace btm {
-    using GenericHandle = uint32_t;
+namespace btm::platform {
+    using GenericHandle = _UINT32;
     // Define specific handle types for different resources
     using BufferHandle = GenericHandle;
     using VertexArrayHandle = GenericHandle;

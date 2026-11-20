@@ -4,49 +4,33 @@
 
 // Line, ray, and segment structures and related functions
 
-namespace btm {
-    template <typename T>
+namespace btm::geometry {
     struct line {
-        basepoint3<T> origin;
-        basevec3<T>   direction; // not necessarily normalized
+        btm::math::dpoint3 origin;
+        btm::math::dvec3   direction; // not necessarily normalized
     };
 
-    template <typename T>
-    basepoint3<T> evaluate(const line<T>& l, float t) {
+    inline btm::math::dpoint3 evaluate(const line& l, float t) {
         return l.origin + l.direction * t;
     }
 
-    template <typename T>
     struct ray {
-        basepoint3<T> origin;
-        basevec3<T>   direction; // assumed normalized for many uses
+        btm::math::dpoint3 origin;
+        btm::math::dvec3   direction; // assumed normalized for many uses
     };
 
-    template <typename T>
-    basepoint3<T> evaluate(const ray<T>& r, float t) {
+    inline btm::math::dpoint3 evaluate(const ray& r, float t) {
         return r.origin + r.direction * t;
     }
 
-    template <typename T>
     struct segment {
-        basepoint3<T> a;
-        basepoint3<T> b;
+        btm::math::dpoint3 a;
+        btm::math::dpoint3 b;
     };
 
-    template <typename T>
-    float length(const segment<T>& s) {
-        return distance(s.a, s.b);
-    }
-
-    template <typename T>
-    float lengthSquared(const segment<T>& s) {
-        return distanceSquared(s.a, s.b);
-    }
-
-    template <typename T>
-    basepoint3<T> evaluate(const segment<T>& s, float t) {
+    inline btm::math::dpoint3 evaluate(const segment& s, float t) {
         // t in [0,1]
-        basevec3<T> ab = s.b - s.a;
+        btm::math::dvec3 ab = s.b - s.a;
         return s.a + ab * t;
     }
 }

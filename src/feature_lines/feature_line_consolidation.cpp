@@ -1,39 +1,42 @@
 #include "feature_line_consolidation.h"
+#include <queue>
 #include <algorithm>
 #include <cmath>
 
 #include "vector.h"
-//#include "mesh_explicit.h"
+#include "geometry.h"
+#include "mesh_commons.h"
+#include "feature_line_band.h"
 
-namespace btm
+namespace btm::feature_lines
 {
 
     // ------------------------------------------------------------
     // Utility: compute centroid of polyline vertices
     // ------------------------------------------------------------
-    static dvec3 computeCentroid(const FeatureLine<double>& line, const MeshExplicit<double>& mesh)
+    static btm::math::dvec3 computeCentroid(const RawFeatureLine& line, const btm::mesh::IMeshSource& mesh)
     {
-        dvec3 c{0,0,0};
-        if (line.vertices.empty()) return c;
+        btm::math::dvec3 c{0,0,0};
+        if (line.vertexIndices.empty()) return c;
 
-        for (std::size_t vid : line.vertices)
-            c += mesh.vertices[vid].position;
+        for (std::size_t vid : line.vertexIndices)
+            c += mesh.get_vertex_position(vid);
 
-        return c / double(line.vertices.size());
+        return c / double(line.vertexIndices.size());
     }
 
     // ------------------------------------------------------------
     // Utility: compute principal direction of polyline
     // (simple: direction from first to last vertex)
     // ------------------------------------------------------------
-    static dvec3 computeDirection(const FeatureLine<double>& line, const MeshExplicit<double>& mesh)
+    static btm::math::dvec3 computeDirection(const RawFeatureLine& line, const btm::mesh::IMeshSource& mesh)
     {
-        if (line.vertices.size() < 2)
-            return dvec3{0,0,0};
+        if (line.vertexIndices.size() < 2)
+            return btm::math::dvec3{0,0,0};
 
-        dvec3 p0 = mesh.vertices[line.vertices.front()].position;
-        dvec3 p1 = mesh.vertices[line.vertices.back()].position;
-        return normalize(p1 - p0);
+        btm::math::dvec3 p0 = mesh.get_vertex_position(line.vertexIndices.front());
+        btm::math::dvec3 p1 = mesh.get_vertex_position(line.vertexIndices.back());
+        return btm::math::normalize(p1 - p0);
     }
 
     // ------------------------------------------------------------
@@ -43,13 +46,13 @@ namespace btm
     //   - centroid proximity
     // ------------------------------------------------------------
     std::vector<FeatureLineBand> clusterFeatureLines(
-        const std::vector<FeatureLine<double>>& lines,
+        const std::vector<RawFeatureLine>& lines,
         const ConsolidationParameters& params,
-        const MeshExplicit<double>& mesh)
+        const btm::mesh::IMeshSource& mesh)
     {
         const std::size_t N = lines.size();
-        std::vector<dvec3> centroids(N);
-        std::vector<dvec3> directions(N);
+        std::vector<btm::math::dvec3> centroids(N);
+        std::vector<btm::math::dvec3> directions(N);
 
         // Precompute geometric properties
         for (std::size_t i = 0; i < N; ++i)
@@ -84,12 +87,12 @@ namespace btm
                     if (visited[b]) continue;
 
                     // Direction similarity
-                    double ang = vector_angle<double>(directions[a], directions[b]);
+                    double ang = btm::geometry::vector_angle(directions[a], directions[b]);
                     if (ang > params.maxDirectionAngleDegrees)
                         continue;
 
                     // Centroid proximity
-                    dvec3 diff = centroids[a] - centroids[b];
+                    btm::math::dvec3 diff = centroids[a] - centroids[b];
                     double dist = diff.length();
                     if (dist > params.maxCentroidDistance)
                         continue;
@@ -142,7 +145,7 @@ namespace btm
     // Compute salience scores for all lines
     // ------------------------------------------------------------
     static std::vector<double> computeLineScores(
-        const std::vector<FeatureLine<double>>& lines,
+        const std::vector<RawFeatureLine>& lines,
         const FeatureLineSalience& params)
     {
         const std::size_t N = lines.size();
@@ -178,8 +181,8 @@ namespace btm
     // ------------------------------------------------------------
     // Select one representative line per band
     // ------------------------------------------------------------
-    std::vector<std::size_t> selectRepresentativeLines(
-        const std::vector<FeatureLine<double>>& lines,
+    static std::vector<std::size_t> selectRepresentativeLines(
+        const std::vector<RawFeatureLine>& lines,
         const std::vector<FeatureLineBand>& bands,
         const ConsolidationParameters& params)
     {
@@ -221,9 +224,9 @@ namespace btm
 
 
     std::vector<std::size_t> consolidate_feature_lines(
-        const std::vector<FeatureLine<double>>& lines,
+        const std::vector<RawFeatureLine>& lines,
         const ConsolidationParameters& params,
-        const MeshExplicit<double>& mesh)
+        const btm::mesh::IMeshSource& mesh)
     {
         std::vector<std::size_t> representatives;
 

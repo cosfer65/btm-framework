@@ -1,47 +1,29 @@
 #pragma once
 
-#include <Windows.h>
-#include <functional>
-#include <unordered_map>
-#include <string>
-#include <vector>
+#include "platform_types.h"
 
-namespace btm
+#include <functional>
+#include <string>
+
+namespace btm::platform
 {
     using MenuCallback = std::function<void()>;
 
-    class Menu
-    {
+    class menu {
+        menu_handle handle;
     public:
-        Menu();
-        ~Menu();
+        menu();
+        ~menu();
+        menu_handle get_handle();
+        void attach_to_window(window_handle w);
 
-        // Attach this menu to a window
-        void attach_to_window(HWND window);
-
-        // Create a submenu and return its handle
-        HMENU create_submenu(const std::string& label);
+        menu_handle create_submenu(const std::string& label);
 
         // Add an item to a menu or submenu
-        int add_item(HMENU parent, const std::string& label, MenuCallback cb);
-
+        int add_item(menu_handle parent, const std::string& label, MenuCallback cb);
         // Add a separator
-        void add_separator(HMENU parent);
+        void add_separator(menu_handle parent);
 
-        // Remove an item dynamically
-        void remove_item(int commandId);
-
-        // Rebuild the entire menu bar (optional)
-        void refresh();
-
-    private:
-        HMENU m_MenuBar;
-        std::unordered_map<int, MenuCallback> m_Callbacks;
-        int m_NextId;
-
-        void register_callback(int id, MenuCallback cb);
-        static LRESULT CALLBACK MenuWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
-        static WNDPROC s_OldWndProc;
-        static Menu* s_Instance; // singleton per window
     };
+
 }

@@ -3,7 +3,7 @@
 #include "base_definitions.h"
 #include "vector.h"
 
-namespace btm {
+namespace btm::math {
     /**
      * @brief Quaternion class for representing rotations and orientations.
      *

@@ -3,45 +3,43 @@
 #include "vector.h"
 #include "shaders.h"
 
-using namespace btm;
-
-namespace btm {
+namespace btm::graphics {
     class gl_light {
     protected:
-        fvec3 position;
-        fvec3 direction;
-        fvec3 color;
+        btm::math::fvec3 position;
+        btm::math::fvec3 direction;
+        btm::math::fvec3 color;
     public:
         gl_light()
-            : position(fvec3(-20, 20, 50)),
-              direction(fvec3(1, 1, 1).normalize()),
-              color(fvec3(1.0f)) {
+            : position(btm::math::fvec3(-20, 20, 50)),
+              direction(btm::math::fvec3(1, 1, 1).normalize()),
+              color(btm::math::fvec3(1.0f)) {
         }
         ~gl_light() {
         }
 
-        void set_color(const fvec3& a) {
+        void set_color(const btm::math::fvec3& a) {
             color = a;
         }
 
-        fvec3 get_color() {
+        btm::math::fvec3 get_color() {
             return color;
         }
 
-        void set_direction(const fvec3& d) {
+        void set_direction(const btm::math::fvec3& d) {
             direction = d;
             direction.normalize();
         }
 
-        fvec3 get_direction() {
+        btm::math::fvec3 get_direction() {
             return direction;
         }
 
-        void set_position(const fvec3& p) {
+        void set_position(const btm::math::fvec3& p) {
             position = p;
         }
 
-        fvec3 get_position() {
+        btm::math::fvec3 get_position() {
             return position;
         }
 

@@ -1,6 +1,6 @@
 #pragma once
 
-namespace btm
+namespace btm::feature_lines
 {
     struct FeatureLineSalience
     {

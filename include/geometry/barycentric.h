@@ -4,42 +4,39 @@
 
 // Barycentric coordinates structure and related functions
 
-namespace btm {
-    template <typename T>
+namespace btm::geometry {
     struct barycentric_t {
-        T u{ 0 };
-        T v{ 0 };
-        T w{ 0 };
+        double u{ 0 };
+        double v{ 0 };
+        double w{ 0 };
     };
 
-    template <typename T>
-    inline barycentric_t<T> barycentric(const basepoint3<T>& p,
-        const basepoint3<T>& a, const basepoint3<T>& b, const basepoint3<T>& c)
+    inline barycentric_t barycentric(const btm::math::dpoint3& p,
+        const btm::math::dpoint3& a, const btm::math::dpoint3& b, const btm::math::dpoint3& c)
     {
-        basevec3<T> v0 = b - a;
-        basevec3<T> v1 = c - a;
-        basevec3<T> v2 = p - a;
+        btm::math::dvec3 v0 = b - a;
+        btm::math::dvec3 v1 = c - a;
+        btm::math::dvec3 v2 = p - a;
 
-        T d00 = dot(v0, v0);
-        T d01 = dot(v0, v1);
-        T d11 = dot(v1, v1);
-        T d20 = dot(v2, v0);
-        T d21 = dot(v2, v1);
+        double d00 = btm::math::dot(v0, v0);
+        double d01 = btm::math::dot(v0, v1);
+        double d11 = btm::math::dot(v1, v1);
+        double d20 = btm::math::dot(v2, v0);
+        double d21 = btm::math::dot(v2, v1);
 
-        T denom = d00 * d11 - d01 * d01;
+        double denom = d00 * d11 - d01 * d01;
         if (denom == 0) {
-            return barycentric_t<T>{ 0, 0, 0 };
+            return barycentric_t{ 0, 0, 0 };
         }
 
-        T v = (d11 * d20 - d01 * d21) / denom;
-        T w = (d00 * d21 - d01 * d20) / denom;
-        T u = 1 - v - w;
+        double v = (d11 * d20 - d01 * d21) / denom;
+        double w = (d00 * d21 - d01 * d20) / denom;
+        double u = 1 - v - w;
 
-        return barycentric_t<T>{ u, v, w };
+        return barycentric_t{ u, v, w };
     }
 
-    template <typename T>
-    inline bool isInsideTriangle(const barycentric_t<T>& b) {
+    inline bool isInsideTriangle(const barycentric_t& b) {
         return b.u >= 0 && b.v >= 0 && b.w >= 0 &&
             b.u <= 1 && b.v <= 1 && b.w <= 1;
     }

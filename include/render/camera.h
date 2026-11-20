@@ -11,7 +11,7 @@
 #include "gl_math.h"
 #include "shaders.h"
 
-namespace btm {
+namespace btm::graphics {
 
     /// \brief Simple perspective camera for OpenGL rendering.
     ///
@@ -20,16 +20,16 @@ namespace btm {
     /// configure the OpenGL viewport and perform basic camera panning.
     class gl_camera {
         /// \brief Camera position in world space.
-        btm::fvec3 location;
+        btm::math::fvec3 location;
 
         /// \brief Point in world space the camera is looking at.
-        btm::fvec3 target;
+        btm::math::fvec3 target;
 
         /// \brief Up direction of the camera in world space.
-        btm::fvec3 up = btm::fvec3(0, 1, 0);
+        btm::math::fvec3 up = btm::math::fvec3(0, 1, 0);
 
         /// \brief Vertical field of view in radians.
-        float fov = PI<float> / 6;
+        float fov = btm::math::PI<float> / 6;
 
         /// \brief Distance to the near clipping plane.
         float nearPlane = 0.1f;
@@ -81,9 +81,9 @@ namespace btm {
         /// \param _location Camera position in world space.
         /// \param _target   Look-at target point in world space.
         /// \param _up       Up direction vector (defaults to +Y).
-        gl_camera(const btm::fvec3& _location,
-                  const btm::fvec3& _target,
-                  const btm::fvec3& _up = btm::fvec3(0, 1, 0)) :
+        gl_camera(const btm::math::fvec3& _location,
+                  const btm::math::fvec3& _target,
+                  const btm::math::fvec3& _up = btm::math::fvec3(0, 1, 0)) :
             location(_location), target(_target), up(_up) {
         }
 
@@ -102,22 +102,22 @@ namespace btm {
         /// \param _location Camera position in world space.
         /// \param _target   Look-at target point in world space.
         /// \param _up       Up direction vector (defaults to +Y).
-        void setup(const btm::fvec3& _location,
-                   const btm::fvec3& _target,
-                   const btm::fvec3& _up = btm::fvec3(0, 1, 0))
+        void setup(const btm::math::fvec3& _location,
+                   const btm::math::fvec3& _target,
+                   const btm::math::fvec3& _up = btm::math::fvec3(0, 1, 0))
         {
             location = _location;
             target = _target;
             up = _up;
         }
 
-        void set_position(const btm::fvec3& _location) {
+        void set_position(const btm::math::fvec3& _location) {
             location = _location;
         }
-        void set_target(const btm::fvec3& _target) {
+        void set_target(const btm::math::fvec3& _target) {
             target = _target;
         }
-        void set_up(const btm::fvec3& _up) {
+        void set_up(const btm::math::fvec3& _up) {
             up = _up;
         }
 
@@ -155,17 +155,17 @@ namespace btm {
         /// \brief Returns the normalized forward direction vector.
         ///
         /// Defined as the normalized vector from `location` to `target`.
-        btm::fvec3 forward() const { return (target - location).normalize(); }
+        btm::math::fvec3 forward() const { return (target - location).normalize(); }
 
         /// \brief Returns the normalized right direction vector.
         ///
         /// Computed as the cross product of `forward()` and `up`.
-        btm::fvec3 right()   const { return forward().cross(up).normalize(); }
+        btm::math::fvec3 right()   const { return forward().cross(up).normalize(); }
 
         /// \brief Returns the camera up vector derived from forward and right.
         ///
         /// Computed as the cross product of `right()` and `forward()`.
-        btm::fvec3 upVec()   const { return right().cross(forward()); }
+        btm::math::fvec3 upVec()   const { return right().cross(forward()); }
 
         /// \brief Returns the distance between camera location and target.
         float distance() const { return (target - location).length(); }
@@ -173,21 +173,21 @@ namespace btm {
         /// \brief Builds the perspective projection matrix for the camera.
         ///
         /// Uses the current `fov`, `aspect`, `nearPlane` and `farPlane`.
-        btm::fmat4 projection_matrix() {
+        btm::math::fmat4 projection_matrix() {
             return perspective_matrix(fov, aspect, nearPlane, farPlane);
         }
 
         /// \brief Builds the view matrix using a look-at transform.
         ///
         /// Uses the current `location`, `target` and `up`.
-        btm::fmat4 view_matrix() {
+        btm::math::fmat4 view_matrix() {
             return lookAt(location, target, up);
         }
 
         /// \brief Returns the combined view-projection matrix.
         ///
         /// Computed as `view_matrix() * projection_matrix()`.
-        btm::fmat4 perspective() {
+        btm::math::fmat4 perspective() {
             return view_matrix() * projection_matrix();
         }
 
@@ -217,7 +217,7 @@ namespace btm {
             float worldPerPixel = screenHeight / height;
 
             // Compute world-space pan
-            fvec3 pan =
+            btm::math::fvec3 pan =
                 (-dx * worldPerPixel) * right() +
                 (dy * worldPerPixel) * upVec();
 
@@ -228,25 +228,25 @@ namespace btm {
 
         void zoom(float delta) {
             float s = distance() * 0.001f;
-            btm::fvec3 delta_vec = forward() * delta * s;
+            btm::math::fvec3 delta_vec = forward() * delta * s;
             location += delta_vec;
         }
 
         /// \brief Returns the current camera position in world space.
-        const btm::fvec3& get_location() const { return location; }
+        const btm::math::fvec3& get_location() const { return location; }
 
         /// \brief Returns the current look-at target in world space.
-        const btm::fvec3& get_target() const { return target; }
+        const btm::math::fvec3& get_target() const { return target; }
 
-        const btm::fvec3& get_up() const { return up; }
+        const btm::math::fvec3& get_up() const { return up; }
 
         const int viewport_width() const { return width; }
         const int viewport_height() const { return height; }
 
         void apply(gl_shader* shdr) {
-            fmat4 view = view_matrix();
-            fmat4 projection = projection_matrix();
-            fvec3 loc = get_location();
+            btm::math::fmat4 view = view_matrix();
+            btm::math::fmat4 projection = projection_matrix();
+            btm::math::fvec3 loc = get_location();
             shdr->set_uniform("view", view);
             shdr->set_uniform("projection", projection);
             shdr->set_uniform("cameraPos", loc);

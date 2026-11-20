@@ -6,7 +6,7 @@
 
 #include "matrix.h"
 
-namespace btm {
+namespace btm::graphics {
     /// @brief Private implementation details for `UCS_view`.
     ///
     /// This structure encapsulates the resources required by `UCS_view`, including:
@@ -34,7 +34,7 @@ namespace btm {
         // Allocate the private implementation and initialize the viewport container.
         m_private_data = new UCS_view_private;
         m_rotation.loadIdentity(); // Initialize the user rotation to identity (no rotation).
-        m_private_data->m_cam.reset(new gl_camera(fvec3(0, 0, 30), fvec3(0, 0, 0), fvec3(0, 1, 0)));
+        m_private_data->m_cam.reset(new gl_camera(btm::math::fvec3(0, 0, 30), btm::math::fvec3(0, 0, 0), btm::math::fvec3(0, 1, 0)));
     }
 
     UCS_view::~UCS_view() {
@@ -81,7 +81,7 @@ namespace btm {
         m_private_data->m_ucs.reset(create_UCS());
         m_private_data->m_ucs->move_to(0, 0, 0);
         m_private_data->m_ucs->rotate_to(0, 0, 0);
-        m_private_data->m_ucs->set_scale(fvec3(6.f));
+        m_private_data->m_ucs->set_scale(btm::math::fvec3(6.f));
     }
 
     /// @brief Renders the UCS widget into its configured viewport.
@@ -120,7 +120,7 @@ namespace btm {
     /// applied in `UCS_view::render()` via `m_ucs->view_matrix`, allowing external
     /// code to control the orientation of the UCS (e.g., to match the main scene
     /// camera orientation or respond to user input).
-    void UCS_view::set_user_rotation(const fmat4& R) {
+    void UCS_view::set_user_rotation(const btm::math::fmat4& R) {
         m_rotation = R;
     }
 }

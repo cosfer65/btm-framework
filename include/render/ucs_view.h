@@ -2,7 +2,7 @@
 
 #include "matrix.h"
 
-namespace btm {
+namespace btm::graphics {
     /// @brief Forward declaration of implementation details for `UCS_view`.
     ///
     /// The actual data and logic are hidden behind a PIMPL (pointer-to-implementation)
@@ -15,7 +15,7 @@ namespace btm {
     /// of a local coordinate system, typically rendered as a small axis gizmo.
     class UCS_view {
         UCS_view_private* m_private_data; ///< Opaque pointer to implementation-specific data.
-        btm::fmat4 m_rotation;                 ///< Current rotation matrix for the UCS, stored in column-major order.
+        btm::math::fmat4 m_rotation;                 ///< Current rotation matrix for the UCS, stored in column-major order.
     public:
         /// @brief Constructs an uninitialized UCS view.
         ///
@@ -57,6 +57,6 @@ namespace btm {
         ///
         /// @param R Rotation matrix to apply to the UCS, in the same coordinate
         ///          space and layout convention as `m_rotation` (column-major).
-        void set_user_rotation(const btm::fmat4& R);
+        void set_user_rotation(const btm::math::fmat4& R);
     };
 }

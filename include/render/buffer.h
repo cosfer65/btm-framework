@@ -2,7 +2,7 @@
 
 #include "glew.h" // or appropriate OpenGL header for GLuint, glGenBuffers, etc.
 
-namespace btm {
+namespace btm::graphics {
     class va_buffer {
         GLuint vao_id;
     public:

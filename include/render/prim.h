@@ -5,7 +5,14 @@
 #include "material.h"
 #include "shaders.h"
 
-namespace btm {
+namespace btm::mesh {
+    class MeshExplicit;
+}
+namespace btm::geometry {
+    struct Triangle;
+}
+
+namespace btm::graphics {
     class gl_prim {
     protected:
         // OpenGL handles for the vertex array object and vertex buffer objects
@@ -29,49 +36,49 @@ namespace btm {
         GLuint bitangents_buffer = 0;
 #endif
 
-        fvec3 object_color = fvec3(0.5f, 0.8f, 0.2f); // Color of the object
+        btm::math::fvec3 object_color = btm::math::fvec3(0.5f, 0.8f, 0.2f); // Color of the object
 
         size_t num_indices = 0;  ///< Number of indices in the mesh (required for glDrawElements).
         size_t num_vertices = 0; ///< Number of vertices in the mesh (required for glDrawArrays).
         size_t num_normals = 0;  ///< Number of normals in the mesh.
-        size_t num_curvatures = 0; ///< Number of curvature values in the mesh (if available).
+        size_t num_colors = 0;   ///< Number of color values in the mesh (if available).
 
         GLenum draw_mode; // Specifies how polygons will be rasterized: GL_POINT, GL_LINE, GL_FILL.
         GLenum draw_type;  // Specifies the OpenGL primitive type for drawing: GL_TRIANGLES, GL_LINES, GL_PATCHES, etc.
         bool draw_elements; // If true, uses glDrawElements; otherwise, uses glDrawArrays.
 
-        fvec3 position;           ///< Object position in world space.
-        fvec3 scale;              ///< Object scale factors.
-        fvec3 rotation;           ///< Object rotation angles (radians).
+        btm::math::fvec3 position;           ///< Object position in world space.
+        btm::math::fvec3 scale;              ///< Object scale factors.
+        btm::math::fvec3 rotation;           ///< Object rotation angles (radians).
 
-        fvec3 m_color;           ///< Base color of the primitive.
+        btm::math::fvec3 m_color;           ///< Base color of the primitive.
         cg_material* m_material; ///< Material for shading the primitive.
         GLuint m_texture;        ///< Texture handle for the primitive.
 
     public:
-        fmat4 rmat;  ///< Local rotation matrix.
-        fmat4 tmat;  ///< Translation matrix.
-        fmat4 smat;  ///< Scaling matrix.
+        btm::math::fmat4 rmat;  ///< Local rotation matrix.
+        btm::math::fmat4 tmat;  ///< Translation matrix.
+        btm::math::fmat4 smat;  ///< Scaling matrix.
         bool force_black = false;        ///< If true, forces the primitive to render in black (e.g., for wireframe).
-        fmat4 view_matrix; ///< View matrix for the primitive (optional, can be set externally).
+        btm::math::fmat4 view_matrix; ///< View matrix for the primitive (optional, can be set externally).
 
         /**
          * @brief Constructs a gl_prim with default transformation and rendering state.
          */
         gl_prim() {
-            scale = fvec3(1);
-            position = fvec3(0);
-            rotation = fvec3(0);
+            scale = btm::math::fvec3(1);
+            position = btm::math::fvec3(0);
+            rotation = btm::math::fvec3(0);
             draw_mode = GL_FILL;
             draw_type = GL_TRIANGLES;
             draw_elements = true;
             // matrices are col-major!
             rotate_to(rotation);
-            smat = scale_matrix<float>(scale.x(), scale.y(), scale.z());
+            smat = btm::math::scale_matrix<float>(scale.x(), scale.y(), scale.z());
             move_to(position);
             m_texture = 0;
             m_material = nullptr;
-            m_color = fvec3(0.8f, 0.8f, 0.8f);
+            m_color = btm::math::fvec3(0.8f, 0.8f, 0.8f);
             force_black = false;
             view_matrix.loadIdentity();
         }
@@ -119,7 +126,7 @@ namespace btm {
          * @param drmode Polygon rasterization mode (GL_FILL, GL_LINE, etc.).
          * @param dr_el If true, use glDrawElements; otherwise, use glDrawArrays.
          */
-        virtual void create_from_mesh(mesh_data* mesh, GLenum drmode = GL_FILL, bool dr_el = true);
+        virtual void create_from_mesh(gl_mesh* mesh, GLenum drmode = GL_FILL, bool dr_el = true);
 
         /**
          * @brief Sets the polygon rasterization mode.
@@ -145,7 +152,7 @@ namespace btm {
             m_material = m;
         }
 
-        void set_color(const fvec3& col) {
+        void set_color(const btm::math::fvec3& col) {
             m_color = col;
         }
 
@@ -167,7 +174,7 @@ namespace btm {
             _shader->set_uniform("object_color", m_color);
 
             // position object
-            fmat4 model_matrix = tmat * rmat * smat;
+            btm::math::fmat4 model_matrix = tmat * rmat * smat;
             model_matrix = view_matrix * model_matrix;
 
             // pass transformation to shader
@@ -215,12 +222,12 @@ namespace btm {
          * @param _s Scale vector.
          * @param _r Rotation vector (radians).
          */
-        void set_all(const fvec3& _p, const fvec3& _s, const fvec3& _r) {
+        void set_all(const btm::math::fvec3& _p, const btm::math::fvec3& _s, const btm::math::fvec3& _r) {
             position = _p;
             scale = _s;
             rotation = _r;
             move_to(position);
-            smat = scale_matrix<float>(scale.x(), scale.y(), scale.z());
+            smat = btm::math::scale_matrix<float>(scale.x(), scale.y(), scale.z());
             rotate_to(rotation);
         }
 
@@ -228,9 +235,9 @@ namespace btm {
          * @brief Sets the rotation to the specified vector.
          * @param _r Rotation vector (radians).
          */
-        void rotate_to(const fvec3& _r) {
+        void rotate_to(const btm::math::fvec3& _r) {
             rotation = _r;
-            rmat = rotation_matrix<float>(rotation.x(), rotation.y(), rotation.z());
+            rmat = btm::math::rotation_matrix<float>(rotation.x(), rotation.y(), rotation.z());
         }
 
         /**
@@ -240,14 +247,14 @@ namespace btm {
          * @param z Rotation around Z axis (radians).
          */
         void rotate_to(float x, float y, float z) {
-            rotate_to(fvec3(x, y, z));
+            rotate_to(btm::math::fvec3(x, y, z));
         }
 
         /**
          * @brief Adds the specified vector to the current rotation.
          * @param _r Rotation vector to add (radians).
          */
-        void rotate_by(const fvec3& _r) {
+        void rotate_by(const btm::math::fvec3& _r) {
             rotation += _r;
             rotate_to(rotation);
         }
@@ -259,7 +266,7 @@ namespace btm {
          * @param z Rotation around Z axis (radians).
          */
         void rotate_by(float x, float y, float z) {
-            rotation += fvec3(x, y, z);
+            rotation += btm::math::fvec3(x, y, z);
             rotate_to(rotation);
         }
 
@@ -267,9 +274,9 @@ namespace btm {
          * @brief Sets the position to the specified vector.
          * @param _r Position vector.
          */
-        void move_to(const fvec3& _r) {
+        void move_to(const btm::math::fvec3& _r) {
             position = _r;
-            tmat = translation_matrix<float>(position.x(), position.y(), position.z());
+            tmat = btm::math::translation_matrix<float>(position.x(), position.y(), position.z());
         }
 
         /**
@@ -279,7 +286,7 @@ namespace btm {
          * @param z Z coordinate.
          */
         void move_to(float x, float y, float z) {
-            position = fvec3(x, y, z);
+            position = btm::math::fvec3(x, y, z);
             move_to(position);
         }
 
@@ -287,7 +294,7 @@ namespace btm {
          * @brief Adds the specified vector to the current position.
          * @param _r Position vector to add.
          */
-        void move_by(const fvec3& _r) {
+        void move_by(const btm::math::fvec3& _r) {
             position += _r;
             move_to(position);
         }
@@ -299,7 +306,7 @@ namespace btm {
          * @param z Z increment.
          */
         void move_by(float x, float y, float z) {
-            position += fvec3(x, y, z);
+            position += btm::math::fvec3(x, y, z);
             move_to(position);
         }
 
@@ -314,9 +321,9 @@ namespace btm {
          * @brief Sets the scale vector.
          * @param _s Scale vector.
          */
-        void set_scale(const fvec3& _s) {
+        void set_scale(const btm::math::fvec3& _s) {
             scale = _s;
-            smat = scale_matrix<float>(scale.x(), scale.y(), scale.z());
+            smat = btm::math::scale_matrix<float>(scale.x(), scale.y(), scale.z());
         }
 
         /**
@@ -326,7 +333,7 @@ namespace btm {
          * @param z Scale along Z axis.
          */
         void set_scale(float x, float y, float z) {
-            set_scale(fvec3(x, y, z));
+            set_scale(btm::math::fvec3(x, y, z));
         }
 
         /**
@@ -360,7 +367,7 @@ namespace btm {
          * @brief Gets the current position vector.
          * @return Reference to position vector.
          */
-        fvec3& get_position() {
+        btm::math::fvec3& get_position() {
             return position;
         }
 
@@ -368,7 +375,7 @@ namespace btm {
          * @brief Gets the current scale vector.
          * @return Reference to scale vector.
          */
-        fvec3& get_scale() {
+        btm::math::fvec3& get_scale() {
             return scale;
         }
 
@@ -376,7 +383,7 @@ namespace btm {
          * @brief Gets the current rotation vector.
          * @return Reference to rotation vector.
          */
-        fvec3& get_rotation() {
+        btm::math::fvec3& get_rotation() {
             return rotation;
         }
     };
@@ -389,16 +396,8 @@ namespace btm {
      * @return Pointer to the created gl_prim.
      */
 
-    template <typename T>
-    gl_prim* create_prim(btm::MeshExplicit<T>* ms, GLenum drmode = GL_LINE, bool dr_el = true) {
-        if (!ms) return nullptr;
-        mesh_data mdata;
-        collect_mesh_data<T>(ms, mdata);
-        gl_prim* prim = new gl_prim;
-        prim->create_from_mesh(&mdata, drmode);
-        prim->set_draw_mode(drmode);
-        return prim;
-    }
+    gl_prim* create_prim(btm::mesh::MeshExplicit* ms, GLenum drmode = GL_LINE, bool dr_el = true);
+    gl_prim* create_prim(std::vector<btm::geometry::Triangle>& triangles, GLenum drmode = GL_FILL, bool dr_el = true);
 
     /**
      * @brief Creates a gl_prim from a gl_mesh.
@@ -407,7 +406,7 @@ namespace btm {
      * @param dr_el Whether to use element drawing (default: true).
      * @return Pointer to the created gl_prim.
      */
-    gl_prim* create_prim(mesh_data* ms, GLenum drmode = GL_LINE, bool dr_el = true);
+    gl_prim* create_prim(gl_mesh* ms, GLenum drmode = GL_LINE, bool dr_el = true);
 
     /**
      * @brief Creates a Universal Coordinate System (XYZ axes with arrows).

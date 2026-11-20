@@ -3,6 +3,7 @@
 #include "vector.h"
 
 using namespace btm;
+using namespace btm::math;
 
 // almostEqual function to compare floating-point numbers with a tolerance
 bool almostEqual(double a, double b, double epsilon/*= 1e-6*/) {

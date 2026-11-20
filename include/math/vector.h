@@ -3,7 +3,7 @@
 #include <cassert>
 #include "matrix.h"
 
-namespace btm {
+namespace btm::math {
     /**
      * @brief A small, fixed-size N-component vector struct template.
      *
@@ -375,6 +375,10 @@ namespace btm {
     using dvec3 = basevec3<double>;
     using dvec4 = basevec4<double>;
 
+    inline fvec3 dvec3_to_fvec3(const dvec3& v) {
+        return fvec3(static_cast<float>(v.x()), static_cast<float>(v.y()), static_cast<float>(v.z()));
+    }
+
     // points are just vectors with a different name for semantic clarity.
     // They have the same structure and operations as vectors,
     // but we can use the point type to indicate when we are working with positions
@@ -387,18 +391,28 @@ namespace btm {
         return (p2 - p1).length();
     }
 
+    template <typename T>
+    T distanceSquared(const basepoint3<T>& p1, const basepoint3<T>& p2) {
+        return (p2 - p1).length_sq();
+    }
+
+    template <typename T>
+    T length(const basepoint3<T>& p) {
+        return p.length();
+    }
+
     using fpoint3 = basepoint3<float>;
     using dpoint3 = basepoint3<double>;
 
     /////////////////////////////////////////////////////////
-    using vector2 = btm::basevector<float, 2>;
-    using vector3 = btm::basevector<float, 3>;
-    using vector4 = btm::basevector<float, 4>;
+    using vector2 = btm::math::basevector<float, 2>;
+    using vector3 = btm::math::basevector<float, 3>;
+    using vector4 = btm::math::basevector<float, 4>;
 
     // aliases for convenience when using OpenGL
-    using vec2 = btm::basevector<float, 2>;
-    using vec3 = btm::basevector<float, 3>;
-    using vec4 = btm::basevector<float, 4>;
+    using vec2 = btm::math::basevector<float, 2>;
+    using vec3 = btm::math::basevector<float, 3>;
+    using vec4 = btm::math::basevector<float, 4>;
 
     // Type aliases for points
     using point2 = vector2;

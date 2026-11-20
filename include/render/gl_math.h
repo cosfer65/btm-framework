@@ -1,11 +1,7 @@
 #pragma once
 
 #include "vector.h"
-namespace btm {
-    struct glvec3 {
-        float x, y, z;
-    };
-
+namespace btm::graphics {
     //////////////////////////////////////////////////////////////////////////
     /**
      * @brief Constructs a view matrix for a camera in 3D space.
@@ -16,7 +12,7 @@ namespace btm {
      * @param upVector3D The up direction for the camera.
      * @return fmat4 The resulting view matrix.
      */
-    fmat4 lookAt(const fvec3& eyePosition3D, const fvec3& center3D, const fvec3& upVector3D);
+    btm::math::fmat4 lookAt(const btm::math::fvec3& eyePosition3D, const btm::math::fvec3& center3D, const btm::math::fvec3& upVector3D);
 
     /**
      * @brief Creates a frustum (perspective) projection matrix.
@@ -53,7 +49,7 @@ namespace btm {
      * @param zfar Distance to the far depth clipping plane (must be positive).
      * @return fmat4 The resulting perspective projection matrix.
      */
-    fmat4 perspective_matrix(float fovyInRadians, float aspectRatio, float znear, float zfar);
+    btm::math::fmat4 perspective_matrix(float fovyInRadians, float aspectRatio, float znear, float zfar);
 
     /**
      * @brief Creates an orthographic projection matrix.
@@ -80,5 +76,5 @@ namespace btm {
      * @param f Distance to the far depth clipping plane.
      * @return fmat4 The resulting orthographic projection matrix.
      */
-    fmat4 ortho(float l, float r, float b, float t, float n, float f);
+    btm::math::fmat4 ortho(float l, float r, float b, float t, float n, float f);
 }

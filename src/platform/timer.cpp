@@ -1,10 +1,9 @@
 #define NOMINMAX
-#include <windows.h>
 #include <chrono>
 #include "timer.h"
 
 
-namespace btm {
+namespace btm::platform {
 
     class btm_timer {
         std::chrono::high_resolution_clock::time_point start_time;

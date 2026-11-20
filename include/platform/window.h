@@ -1,15 +1,21 @@
 #pragma once
 
-#include <windows.h>
+#include "types.h"
+#include "platform_types.h"
+
 #include <string>
 #include "cmd_target.h"
 
-namespace btm
+namespace btm::platform
 {
+    class GLContext;
+
     class cWindow :public command_target
     {
-        void handle_mouse_message(UINT message, WPARAM wParam, LPARAM lParam);
+        void handle_mouse_message(_UINT message, _UINT64 wParam, _INT64 lParam);
         int wwidth = 0, wheight = 0;
+
+        GLContext* pGLContext = nullptr;
 
     public:
         struct Config
@@ -19,34 +25,23 @@ namespace btm
             std::string title = "TheMeshProject";
         };
 
-        HWND hWnd = nullptr;
+        window_handle hWnd = nullptr;
+        // if window supports OpenGL drawing MUST have its own GLContext
+        bool supports_gl = false;
+
         cWindow() {};
         virtual ~cWindow() {}
-        // Static window procedure
-        static LRESULT CALLBACK StaticWndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+        
+        inline GLContext* get_gl_context() {
+            return pGLContext;
+        }
+
         // Instance window procedure
-        virtual LRESULT WndProc(UINT msg, WPARAM wParam, LPARAM lParam);
+        virtual _INT64 WndProc(_UINT msg, _UINT64 wParam, _INT64 lParam);
 
-        bool show_window(int nCmdShow)
-        {
-            if (hWnd)
-            {
-                ShowWindow(hWnd, nCmdShow);
-                UpdateWindow(hWnd);
-                return true;
-            }
-            return false;
-        }
-
-        virtual LRESULT OnPaint()
-        {
-            PAINTSTRUCT ps;
-            HDC hdc = BeginPaint(hWnd, &ps);
-            EndPaint(hWnd, &ps);
-
-            return 0;
-        }
-        virtual LRESULT OnSize(int cx, int cy)
+        bool show_window(int nCmdShow);
+        virtual _INT64 OnPaint();
+        virtual _INT64 OnSize(int cx, int cy)
         {
             wwidth = cx;
             wheight = cy;
@@ -54,68 +49,53 @@ namespace btm
         }
         int get_width() const { return wwidth; }
         int get_height() const { return wheight; }
-        virtual LRESULT OnCreate() { return 0; }
-        virtual LRESULT OnDestroy()
-        {
-            hWnd = nullptr;
-            return 0;
-        }
-        virtual LRESULT OnMinimize(int wid, int hei) {
+        virtual _INT64 OnCreate();
+        virtual _INT64 OnDestroy();
+
+        virtual _INT64 OnMinimize(int wid, int hei) {
             OnSize(wid, hei);
             return 0;
         }
-        virtual LRESULT OnMaximize(int wid, int hei) {
+        virtual _INT64 OnMaximize(int wid, int hei) {
             OnSize(wid, hei);
             return 0;
         }
-        virtual LRESULT OnRestored(int wid, int hei) {
+        virtual _INT64 OnRestored(int wid, int hei) {
             OnSize(wid, hei);
             return 0;
         }
 
         virtual void render() {}
 
-        virtual void onMouseMove(int x, int y, unsigned __int64 extra) {}
-        virtual void onLMouseDown(int x, int y, unsigned __int64 extra) {}
-        virtual void onLMouseUp(int x, int y, unsigned __int64 extra) {}
-        virtual void onLDblClick(int x, int y, unsigned __int64 extra) {}
-        virtual void onRMouseDown(int x, int y, unsigned __int64 extra) {}
-        virtual void onRMouseUp(int x, int y, unsigned __int64 extra) {}
-        virtual void onRDblClick(int x, int y, unsigned __int64 extra) {}
-        virtual void onMMouseDown(int x, int y, unsigned __int64 extra) {}
-        virtual void onMMouseUp(int x, int y, unsigned __int64 extra) {}
-        virtual void onMDblClick(int x, int y, unsigned __int64 extra) {}
-        virtual void onMouseWheel(int delta, unsigned __int64 extra) {}
+        virtual void onMouseMove(int x, int y, _UINT64 extra) {}
+        virtual void onLMouseDown(int x, int y, _UINT64 extra) {}
+        virtual void onLMouseUp(int x, int y, _UINT64 extra) {}
+        virtual void onLDblClick(int x, int y, _UINT64 extra) {}
+        virtual void onRMouseDown(int x, int y, _UINT64 extra) {}
+        virtual void onRMouseUp(int x, int y, _UINT64 extra) {}
+        virtual void onRDblClick(int x, int y, _UINT64 extra) {}
+        virtual void onMMouseDown(int x, int y, _UINT64 extra) {}
+        virtual void onMMouseUp(int x, int y, _UINT64 extra) {}
+        virtual void onMDblClick(int x, int y, _UINT64 extra) {}
+        virtual void onMouseWheel(int delta, _UINT64 extra) {}
 
         virtual void on_key_down(int key) {}
         virtual void on_key_up(int key) {}
     };
 
-    class GLContext;
     class glView : public cWindow
     {
-        GLContext* pGLContext = nullptr;
-
     public:
-        void begin_render();
-        void end_render();
-
         glView();
         virtual ~glView() {}
-        GLContext* get_gl_context() {
-            return pGLContext;
-        }
 
-        virtual LRESULT OnCreate();
-        virtual LRESULT OnPaint();
-        virtual LRESULT OnDestroy();
+        virtual _INT64 OnPaint();
 
         virtual void render();
     };
 
     class FrameWindow : public cWindow
     {
-        GLContext* pGLContext = nullptr;
     public:
         struct Config
         {
@@ -124,12 +104,12 @@ namespace btm
             int height = 720;
             std::string title = "TheMeshProject";
         } config;
-        HINSTANCE hInst = nullptr;
+        instance_handle hInst = nullptr;
         glView* pView = nullptr;
 
-        FrameWindow(HINSTANCE hInstance);
+        FrameWindow(instance_handle hInstance);
 
-        virtual LRESULT OnCreate();
+        virtual _INT64 OnCreate();
         virtual glView* create_view() {
             return new glView();
         }
@@ -144,10 +124,10 @@ namespace btm
             if (pView)
                 return pView->get_gl_context();
             else
-                return pGLContext;
+                return cWindow::get_gl_context();
         }
 
-        virtual LRESULT OnSize(int cx, int cy);
-        LRESULT OnDestroy();
+        virtual _INT64 OnSize(int cx, int cy);
+        _INT64 OnDestroy();
     };
 } // namespace btm

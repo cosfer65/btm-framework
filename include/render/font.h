@@ -1,19 +1,17 @@
 /* fonts for text output */
 #pragma once
 
-#include <windows.h>
-#include <string>
-#include <map>
-
+#include "vector.h"
 #include "prim.h"
+#include <map>
 
 #define ALIGN_CENTER 0
 #define ALIGN_LEFT   1
 #define ALIGN_RIGHT  2
 
-namespace btm {
+namespace btm::graphics {
     class gl_shader;
-
+    struct font_internals;  // hide system dependent font internals
     /**
      * @class gl_font
      * @brief Simple font class supporting 2D and 3D fonts.
@@ -24,13 +22,13 @@ namespace btm {
      */
     class gl_font : public gl_prim {
         unsigned int listBase;              ///< Display list base for font glyphs.
-        GLYPHMETRICSFLOAT gmf[256];         ///< Holds orientation and placement metrics for each glyph.
+        font_internals* m_internals;        ///< Pointer to system-dependent font internals.
 
         unsigned int texID;                 ///< Font texture ID.
         unsigned int callList;              ///< Font display list.
 
-        fvec4 color2d;                       ///< RGBA color for 2D text rendering.
-        ivec2 screenPos;                    ///< Screen position for 2D text (in pixels).
+        btm::math::fvec4 color2d;                       ///< RGBA color for 2D text rendering.
+        btm::math::ivec2 screenPos;                    ///< Screen position for 2D text (in pixels).
         std::string m_fontName;             ///< Name of the font.
         int m_fontSize;                     ///< Font size.
         float m_depth;                      ///< Depth for 3D fonts.
@@ -109,13 +107,13 @@ namespace btm {
          * @param x X coordinate.
          * @param y Y coordinate.
          */
-        void set_position(int x, int y) { screenPos = ivec2(x, y); }
+        void set_position(int x, int y) { screenPos = btm::math::ivec2(x, y); }
 
         /**
          * @brief Sets the color for 2D text rendering.
          * @param col RGBA color vector.
          */
-        void set_color(const fvec4& col) { color2d = col; }
+        void set_color(const btm::math::fvec4& col) { color2d = col; }
     };
 
     /**

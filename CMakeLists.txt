@@ -55,5 +55,5 @@ endif()
 
 add_library(btm::framework ALIAS ${PROJECT_NAME})
 
-# Examples
+# do unit tests
 add_subdirectory(examples)

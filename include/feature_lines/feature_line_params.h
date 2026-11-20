@@ -1,12 +1,12 @@
 #pragma once
 
-namespace btm {
-    template <typename T>
+namespace btm::feature_lines
+{
     struct FeatureLineParameters
     {
         // --- Curvature-based feature lines ---
-        T ridge_threshold = 0.005;   // |k1| > threshold
-        T valley_threshold = 0.005;   // |k1| > threshold
+        double ridge_threshold = 0.05;   // |k1| > threshold
+        double valley_threshold = 0.05;   // |k1| > threshold
 
         // Minimum length (in number of vertices) to keep a line
         int minLineSize = 3;
@@ -15,7 +15,7 @@ namespace btm {
         int maxTraceSteps = 200;
 
         // --- Dihedral-based creases ---
-        T dihedralAngleThreshold = 35.0;  // degrees
+        double dihedralAngleThreshold = 35.0;  // degrees
 
         // Optional smoothing of traced lines
         bool smoothLines = false;

@@ -9,7 +9,7 @@
 
 #include "base_definitions.h"
 
-namespace btm {
+namespace btm::math {
     ///////////////////////////////////////////////////////////////////////////////////
     // matrices are column-major as expeted by OpenGL
     // assuming a 4x4 matrix, it is laid out as:
@@ -387,35 +387,35 @@ namespace btm {
 
 #endif
 
-    template <typename T> using basemat3 = basematrix<T, 3, 3>;
-    template <typename T> using basemat4 = basematrix<T, 4, 4>;
+    template <typename T> using basemat3 = btm::math::basematrix<T, 3, 3>;
+    template <typename T> using basemat4 = btm::math::basematrix<T, 4, 4>;
 
-    using matrix4 = btm::basematrix<float, 4, 4>;
+    using matrix4 = btm::math::basematrix<float, 4, 4>;
 
-    using fmat2 = basematrix<float, 2, 2>;
-    using fmat3 = basematrix<float, 3, 3>;
-    using fmat4 = basematrix<float, 4, 4>;
-    using fmat2x1 = basematrix<float, 2, 1>;
-    using fmat1x2 = basematrix<float, 1, 2>;
-    using fmat3x1 = basematrix<float, 3, 1>;
-    using fmat1x3 = basematrix<float, 1, 3>;
-    using fmat3x2 = basematrix<float, 3, 2>;
-    using fmat2x3 = basematrix<float, 2, 3>;
-    using fmat3x6 = basematrix<float, 3, 6>;
-    using fmat6x3 = basematrix<float, 6, 3>;
-    using fmat6x1 = basematrix<float, 6, 1>;
-    using fmat2x2 = basematrix<float, 2, 2>;
+    using fmat2 = btm::math::basematrix<float, 2, 2>;
+    using fmat3 = btm::math::basematrix<float, 3, 3>;
+    using fmat4 = btm::math::basematrix<float, 4, 4>;
+    using fmat2x1 = btm::math::basematrix<float, 2, 1>;
+    using fmat1x2 = btm::math::basematrix<float, 1, 2>;
+    using fmat3x1 = btm::math::basematrix<float, 3, 1>;
+    using fmat1x3 = btm::math::basematrix<float, 1, 3>;
+    using fmat3x2 = btm::math::basematrix<float, 3, 2>;
+    using fmat2x3 = btm::math::basematrix<float, 2, 3>;
+    using fmat3x6 = btm::math::basematrix<float, 3, 6>;
+    using fmat6x3 = btm::math::basematrix<float, 6, 3>;
+    using fmat6x1 = btm::math::basematrix<float, 6, 1>;
+    using fmat2x2 = btm::math::basematrix<float, 2, 2>;
 
-    using dmat3 = basematrix<double, 3, 3>;
-    using dmat4 = basematrix<double, 4, 4>;
-    using dmat2x1 = basematrix<double, 2, 1>;
-    using dmat1x2 = basematrix<double, 1, 2>;
-    using dmat3x1 = basematrix<double, 3, 1>;
-    using dmat1x3 = basematrix<double, 1, 3>;
-    using dmat3x2 = basematrix<double, 3, 2>;
-    using dmat2x3 = basematrix<double, 2, 3>;
-    using dmat3x6 = basematrix<double, 3, 6>;
-    using dmat6x3 = basematrix<double, 6, 3>;
-    using dmat6x1 = basematrix<double, 6, 1>;
-    using dmat2x2 = basematrix<double, 2, 2>;
+    using dmat3 = btm::math::basematrix<double, 3, 3>;
+    using dmat4 = btm::math::basematrix<double, 4, 4>;
+    using dmat2x1 = btm::math::basematrix<double, 2, 1>;
+    using dmat1x2 = btm::math::basematrix<double, 1, 2>;
+    using dmat3x1 = btm::math::basematrix<double, 3, 1>;
+    using dmat1x3 = btm::math::basematrix<double, 1, 3>;
+    using dmat3x2 = btm::math::basematrix<double, 3, 2>;
+    using dmat2x3 = btm::math::basematrix<double, 2, 3>;
+    using dmat3x6 = btm::math::basematrix<double, 3, 6>;
+    using dmat6x3 = btm::math::basematrix<double, 6, 3>;
+    using dmat6x1 = btm::math::basematrix<double, 6, 1>;
+    using dmat2x2 = btm::math::basematrix<double, 2, 2>;
 }

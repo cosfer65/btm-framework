@@ -2,7 +2,7 @@
 
 #include "quaternion.h"
 
-namespace btm {
+namespace btm::graphics {
 
     /// \class arcball
     /// \brief Implements a virtual trackball for intuitive 3D view rotation using mouse drags.
@@ -18,7 +18,7 @@ namespace btm {
     public:
         arcball() {
             W = 800.0f; H = 600.0f; dragging = false;
-            m_rotation = quaternion<float>(1, 0, 0, 0);
+            m_rotation = btm::math::quaternion<float>(1, 0, 0, 0);
         }
         /// \brief Construct an arcball controller for a given viewport size.
         ///
@@ -63,7 +63,7 @@ namespace btm {
             if (!dragging) return;
 
             // Convert mouse position to normalized device coordinates(NDC) in [-1, 1]
-            fvec3 v1 = project(mx, my);
+            btm::math::fvec3 v1 = project(mx, my);
 
             // Computing the Rotation Quaternion
             // Angle of rotation: angle = acos(dot(v0, v1))
@@ -71,12 +71,12 @@ namespace btm {
             float angle = std::acos(dot);
 
             // Axis of rotation: axis = v0.cross(v1).normalize() prev to current
-            fvec3 axis = v0.cross(v1).normalize();
+            btm::math::fvec3 axis = v0.cross(v1).normalize();
             if (axis.x() == 0 && axis.y() == 0 && axis.z() == 0)
                 return;
 
             // Create rotation quaternion from axis-angle representation
-            quaternion<float> q(fromAxisAngle<float>(axis, angle));
+            btm::math::quaternion<float> q(btm::math::fromAxisAngle<float>(axis, angle));
 
             // Update the current rotation
             m_rotation = q * m_rotation;
@@ -105,7 +105,7 @@ namespace btm {
         /// \brief Get the current rotation as an `fmat4`.
         ///
         /// \return A 4x4 float matrix representing the accumulated rotation.
-        fmat4 rotation() const {
+        btm::math::fmat4 rotation() const {
             return m_rotation.matrix();
         }
 
@@ -114,7 +114,7 @@ namespace btm {
         /// \return A const reference to the accumulated rotation quaternion.
         ///         This quaternion represents the same orientation as the matrix
         ///         returned by `rotation()`.
-        const quaternion<float>& get_quaternion() const {
+        const btm::math::quaternion<float>& get_quaternion() const {
             return m_rotation;
         }
 
@@ -124,7 +124,7 @@ namespace btm {
         /// rotation applied through drag operations and returning to the initial
         /// orientation.
         void reset() {
-            m_rotation = quaternion<float>(1, 0, 0, 0);
+            m_rotation = btm::math::quaternion<float>(1, 0, 0, 0);
         }
 
     private:
@@ -134,7 +134,7 @@ namespace btm {
         /// \brief Accumulated orientation represented as a unit quaternion.
         ///
         /// This quaternion is updated incrementally on each `drag` call.
-        quaternion<float> m_rotation;
+        btm::math::quaternion<float> m_rotation;
 
         /// \brief Viewport width in pixels used to normalize mouse coordinates.
         float W;
@@ -143,7 +143,7 @@ namespace btm {
         float H;
 
         /// \brief Last projected mouse position on the virtual sphere.
-        fvec3 v0;
+        btm::math::fvec3 v0;
 
         // Mapping Mouse Coordinates to the Sphere
         // 1. Normalize screen coordinates
@@ -167,7 +167,7 @@ namespace btm {
         /// \param mx Mouse X position in pixels.
         /// \param my Mouse Y position in pixels.
         /// \return A 3D vector on or on the boundary of the unit sphere.
-        fvec3 project(float mx, float my) const {
+        btm::math::fvec3 project(float mx, float my) const {
             float x = 2.0f * mx / W - 1.0f;
             float y = 1.0f - 2.0f * my / H;
             float d = x * x + y * y;
@@ -179,7 +179,7 @@ namespace btm {
                 x /= len;
                 y /= len;
             }
-            return fvec3(x, y, z);
+            return btm::math::fvec3(x, y, z);
         }
     };
 }
