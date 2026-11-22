@@ -416,123 +416,17 @@ namespace btm::curvature
                 computePrincipalDirections(i, curvatures);
             }
         }
-
-        void compute_face_curvatures(FaceCurvatureField& face_curvatures, CurvatureField& vertex_curvatures)
-        {
-            face_curvatures.resize(mesh.num_faces());
-            for (std::size_t f = 0; f < mesh.num_faces(); ++f)
-            {
-                const auto& face = mesh.face(f);
-
-                const auto& c0 = vertex_curvatures[face->v0];
-                const auto& c1 = vertex_curvatures[face->v1];
-                const auto& c2 = vertex_curvatures[face->v2];
-
-                FaceCurvature& fc = face_curvatures[f];
-
-                fc.kmin = (c0.kmin + c1.kmin + c2.kmin) / 3.0;
-                fc.kmax = (c0.kmax + c1.kmax + c2.kmax) / 3.0;
-                fc.mean = (c0.mean + c1.mean + c2.mean) / 3.0;
-                fc.gaussian = (c0.gaussian + c1.gaussian + c2.gaussian) / 3.0;
-
-                // planar,     // gaussian=0 && mean=0
-                // parabolic,  // gaussian=0 && mean<>0
-                // elliptic,   // gaussian>0 && mean<>0
-                // hyperbolic, // gaussian<0 && mean=anything   **
-
-                if (btm::math::value_close<double>(fc.gaussian, 0.0) && btm::math::value_close<double>(fc.mean, 0.0)) fc.type = surface_type::planar;
-                else if (btm::math::value_close<double>(fc.gaussian, 0.0) && !btm::math::value_close<double>(fc.mean, 0.0)) fc.type = surface_type::parabolic;
-                else if (fc.gaussian > 0.0 && !btm::math::value_close<double>(fc.mean, 0.0)) fc.type = surface_type::elliptic;
-                else if (fc.gaussian < 0.0) fc.type = surface_type::hyperbolic;
-                else fc.type = surface_type::planar; // default case
-            }
-        }
     };
-
-    static void smooth_face_curvatures(FaceCurvatureField& face_curvatures, btm::mesh::IMeshSource& mesh, int iterations = 1) {
-        for (int iter = 0; iter < iterations; ++iter) {
-            FaceCurvatureField new_face_curvatures = face_curvatures; // Copy current curvatures
-            for (std::size_t f = 0; f < mesh.num_faces(); ++f) {
-                const auto& face = mesh.face(f);
-                std::vector<std::size_t> neighbor_faces;
-                mesh.face_neighbors(f, neighbor_faces); // Get neighboring faces
-
-                // Average curvatures with neighbors
-                double kmin_sum = face_curvatures[f].kmin;
-                double kmax_sum = face_curvatures[f].kmax;
-                double mean_sum = face_curvatures[f].mean;
-                double gaussian_sum = face_curvatures[f].gaussian;
-                for (std::size_t nbr_f : neighbor_faces) {
-                    kmin_sum += face_curvatures[nbr_f].kmin;
-                    kmax_sum += face_curvatures[nbr_f].kmax;
-                    mean_sum += face_curvatures[nbr_f].mean;
-                    gaussian_sum += face_curvatures[nbr_f].gaussian;
-                }
-                std::size_t total_faces = neighbor_faces.size() + 1; // Include self
-                new_face_curvatures[f].kmin = kmin_sum / total_faces;
-                new_face_curvatures[f].kmax = kmax_sum / total_faces;
-                new_face_curvatures[f].mean = mean_sum / total_faces;
-                new_face_curvatures[f].gaussian = gaussian_sum / total_faces;
-            }
-            face_curvatures = new_face_curvatures; // Update curvatures after smoothing
-        }
-    }
-
-    static void eliminate_islands(FaceCurvatureField& face_curvatures, btm::mesh::IMeshSource& mesh, int iterations = 1) {
-        for (int iter = 0; iter < iterations; ++iter) {
-            FaceCurvatureField new_face_curvatures = face_curvatures; // Copy current curvatures
-            for (std::size_t f = 0; f < mesh.num_faces(); ++f) {
-                const auto& face = mesh.face(f);
-                std::vector<std::size_t> neighbor_faces;
-                mesh.face_neighbors(f, neighbor_faces); // Get neighboring faces
-                // Count neighbors with the same curvature type
-                int same_type_count = 0;
-                for (std::size_t nbr_f : neighbor_faces) {
-                    if (face_curvatures[nbr_f].type == face_curvatures[f].type) {
-                        same_type_count++;
-                    }
-                }
-                // If less than half of the neighbors have the same type, change to the most common neighbor type
-                if (same_type_count < neighbor_faces.size() / 2) {
-                    std::unordered_map<surface_type, int> type_count;
-                    for (std::size_t nbr_f : neighbor_faces) {
-                        type_count[face_curvatures[nbr_f].type]++;
-                    }
-                    surface_type most_common_type = face_curvatures[f].type;
-                    int max_count = 0;
-                    for (const auto& pair : type_count) {
-                        if (pair.second > max_count) {
-                            max_count = pair.second;
-                            most_common_type = pair.first;
-                        }
-                    }
-                    new_face_curvatures[f].type = most_common_type;
-                }
-            }
-            face_curvatures = new_face_curvatures; // Update curvatures after eliminating islands
-        }
-    }
 
     // Compute per-vertex curvature for a triangle mesh.
     // Assumes Mesh provides positions, faces, and adjacency.
-    int compute_curvatures(btm::mesh::IMeshSource& mesh, CurvatureField& curvatures, FaceCurvatureField& face_curvatures) {
+    int compute_curvatures(btm::mesh::IMeshSource& mesh, CurvatureField& curvatures) {
         CurvatureCalculator calculator(mesh);
         calculator.compute_vertex_curvatures(curvatures);
         // orient the principal curvature directions based on anisotropy
         
         orient_field(mesh, curvatures);
 
-        calculator.compute_face_curvatures(face_curvatures, curvatures);
-
-        smooth_face_curvatures(face_curvatures, mesh, 3);
-        eliminate_islands(face_curvatures, mesh, 3);
-
         return 1; // Return 1 for success, 0 for failure
     }
-
-    // int compute_face_curvatures(MeshExplicit& mesh/*, CurvatureField& curvatures, FaceCurvatureField& face_curvatures*/) {
-    //     CurvatureCalculator calculator(mesh);
-    //     calculator.compute_face_curvatures();
-    //     return 1; // Return 1 for success, 0 for failure
-    // }   
 }
