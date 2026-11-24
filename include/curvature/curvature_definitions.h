@@ -18,8 +18,7 @@ namespace btm::curvature {
 
         btm::math::dvec3 meanCurvatureDir; // this can be computed as the normalized sum of the
         // principal curvature directions weighted by their
-        // respective curvatures, i.e., (k_1 * k_1_dir + k_2 *
-        // k_2_dir) / (k_1 + k_2), and it points in the
+        // respective curvatures, i.e., (k_1 * k_1_dir + k_2 * k_2_dir) / (k_1 + k_2), and it points in the
         // direction of the surface normal if the mean
         // curvature is positive (convex) and in the opposite
         // direction if the mean curvature is negative
@@ -77,7 +76,6 @@ namespace btm::curvature {
         boundary
     };
 
-
     struct FaceCurvature {
         surface_type type = surface_type::unknown;
         double kmin; // principal min
@@ -87,5 +85,4 @@ namespace btm::curvature {
         double gaussian; // Gaussian curvature K = k_1 * k_2.
     };
     using FaceCurvatureField = std::vector<FaceCurvature>;
-
 } // namespace btm

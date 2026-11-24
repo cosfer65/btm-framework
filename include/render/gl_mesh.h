@@ -4,7 +4,7 @@
 #include "vector.h"
 
 namespace btm::mesh {
-    class MeshExplicit;
+    class IMeshSource;
 }
 namespace btm::geometry {
     struct Triangle;
@@ -63,6 +63,6 @@ namespace btm::graphics {
         }
     };
 
-    void build_gl_mesh(const btm::mesh::MeshExplicit* mesh, gl_mesh& mdata);
-    void build_gl_mesh(std::vector<btm::geometry::Triangle>& triangles, gl_mesh& mdata);
+    void build_gl_mesh(const btm::mesh::IMeshSource& mesh, gl_mesh& mdata);
+    void build_gl_mesh(const std::vector<btm::geometry::Triangle>& triangles, gl_mesh& mdata);
 }

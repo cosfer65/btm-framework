@@ -6,7 +6,7 @@
 #include "shaders.h"
 
 namespace btm::mesh {
-    class MeshExplicit;
+    class IMeshSource;
 }
 namespace btm::geometry {
     struct Triangle;
@@ -396,8 +396,9 @@ namespace btm::graphics {
      * @return Pointer to the created gl_prim.
      */
 
-    gl_prim* create_prim(btm::mesh::MeshExplicit* ms, GLenum drmode = GL_LINE, bool dr_el = true);
-    gl_prim* create_prim(std::vector<btm::geometry::Triangle>& triangles, GLenum drmode = GL_FILL, bool dr_el = true);
+    gl_prim* create_prim(gl_mesh& mdata, GLenum drmode = GL_LINE, bool dr_el = true);
+    gl_prim* create_prim(const btm::mesh::IMeshSource& ms, GLenum drmode = GL_LINE, bool dr_el = true);
+    gl_prim* create_prim(const std::vector<btm::geometry::Triangle>& triangles, GLenum drmode = GL_FILL, bool dr_el = true);
 
     /**
      * @brief Creates a gl_prim from a gl_mesh.

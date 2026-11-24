@@ -7,6 +7,7 @@
 #define BTM_KEYDOWN                      0x0100
 #define BTM_KEYUP                        0x0101
 #define BTM_COMMAND                      0x0111
+#define BTM_VK_ESCAPE                    0x1B
 
 #define BTM_MOUSEFIRST                   0x0200
 #define BTM_MOUSEMOVE                    0x0200

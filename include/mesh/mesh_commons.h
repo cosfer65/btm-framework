@@ -3,6 +3,18 @@
 #include "vector.h"
 
 namespace btm::mesh {
+    struct EdgeKey {
+        index_t a, b;
+        bool operator==(const EdgeKey& o) const { return a == o.a && b == o.b; }
+    };
+
+    struct EdgeKeyHash {
+        std::size_t operator()(const EdgeKey& k) const {
+            return (std::size_t(k.a) << 32) ^ std::size_t(k.b);
+        }
+    };
+
+
     struct he_vertex {
         index_t halfedge = invalid;   // one outgoing half-edge (origin at this vertex)
     };
@@ -56,6 +68,7 @@ namespace btm::mesh {
         btm::math::dpoint3 center; // Center of the face
         double angles[3]; // corner angles at v0, v1, v2
         double area; // Area of the face
+        bool visited = false; // Flag for traversal algorithms
 
         // index of a vertex in the face
         inline _UINT32 v(int index) const {

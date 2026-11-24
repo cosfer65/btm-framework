@@ -13,17 +13,6 @@
 namespace btm::mesh {
     class MeshExplicit;
 
-    struct EdgeKey {
-        index_t a, b;
-        bool operator==(const EdgeKey& o) const { return a == o.a && b == o.b; }
-    };
-
-    struct EdgeKeyHash {
-        std::size_t operator()(const EdgeKey& k) const {
-            return (std::size_t(k.a) << 32) ^ std::size_t(k.b);
-        }
-    };
-
     struct MeshHalfEdge {
         // mesh topology
         std::vector<he_vertex>   vertices;

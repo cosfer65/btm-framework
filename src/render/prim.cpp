@@ -163,8 +163,14 @@ namespace btm::graphics {
         return p;
     }
 
-    gl_prim* create_prim(btm::mesh::MeshExplicit* ms, GLenum drmode /*= GL_LINE*/, bool dr_el /*= true*/) {
-        if (!ms) return nullptr;
+    gl_prim* create_prim(gl_mesh& mdata, GLenum drmode /*= GL_LINE*/, bool dr_el /*= true*/) {
+        gl_prim* prim = new gl_prim;
+        prim->create_from_mesh(&mdata, drmode);
+        prim->set_draw_mode(drmode);
+        return prim;
+    }
+
+    gl_prim* create_prim(const btm::mesh::IMeshSource& ms, GLenum drmode /*= GL_LINE*/, bool dr_el /*= true*/) {
         gl_mesh mdata;
         build_gl_mesh(ms, mdata);
         gl_prim* prim = new gl_prim;
@@ -173,7 +179,7 @@ namespace btm::graphics {
         return prim;
     }
 
-    gl_prim* create_prim(std::vector<btm::geometry::Triangle>& triangles, GLenum drmode /*= GL_FILL*/, bool dr_el /*= true*/) {
+    gl_prim* create_prim(const std::vector<btm::geometry::Triangle>& triangles, GLenum drmode /*= GL_FILL*/, bool dr_el /*= true*/) {
         if (triangles.empty()) return nullptr;
         gl_mesh mdata;
         build_gl_mesh(triangles, mdata);
